@@ -1,0 +1,12 @@
+﻿@model ShopDVH.Models.Product
+<div class="container mt-5 pt-5">
+    <div class="card bg-dark text-white border-danger p-4">
+        <h3>Xác nhận xóa sản phẩm</h3>
+        <p>Bạn có chắc chắn muốn xóa <strong>@Model.Name</strong> không?</p>
+        <form asp-action="Delete">
+            <input type="hidden" asp-for="Id" />
+            <button type="submit" class="btn btn-danger">Xóa luôn</button>
+            <a asp-action="Index" asp-controller="Home" class="btn btn-secondary">Hủy</a>
+        </form>
+    </div>
+</div>

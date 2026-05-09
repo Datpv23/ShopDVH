@@ -1,0 +1,160 @@
+﻿@model ShopDVH.ViewModels.DashboardViewModel
+
+@* --- SỔ ĐỊA CHỈ NHẬN HÀNG --- *@
+<div class="glass-card p-4 h-100" style="min-height: 500px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h5 class="fw-bold mb-0 shop-primary-text"><i class="fas fa-map-marker-alt me-2"></i> Địa chỉ nhận hàng</h5>
+        <button class="btn btn-primary-custom btn-sm rounded-pill px-3 shadow-none" data-bs-toggle="modal" data-bs-target="#addressModal">
+            <i class="fas fa-plus me-1"></i> Thêm mới
+        </button>
+    </div>
+
+    <div class="row g-3">
+        @if (Model.ShippingAddresses != null && Model.ShippingAddresses.Any())
+        {
+            @foreach (var addr in Model.ShippingAddresses)
+            {
+                <div class="col-md-6">
+                    <div class="address-card p-3 rounded-3 position-relative h-100 d-flex flex-column @(addr.IsDefault ? "border-primary-custom" : "")">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="fw-bold text-white">@addr.ReceiverName</span>
+                                @if (addr.IsDefault)
+                                {
+                                    <span class="badge rounded-pill bg-primary-custom px-2 py-1" style="font-size: 0.6rem;">MẶC ĐỊNH</span>
+                                }
+                            </div>
+                            <form asp-action="DeleteAddress" asp-controller="Account" method="post" class="m-0">
+                                <input type="hidden" name="id" value="@addr.Id" />
+                                <button type="submit" class="btn btn-link text-danger p-0 border-0 text-decoration-none btn-trash" onclick="return confirm('Xóa địa chỉ này?')">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </form>
+                        </div>
+                        <div class="text-white-50 small mb-1"><i class="fas fa-phone-alt me-2" style="font-size: 0.7rem;"></i>@addr.PhoneNumber</div>
+                        <div class="text-white-50 small mb-3 flex-grow-1"><i class="fas fa-home me-2" style="font-size: 0.7rem;"></i>@addr.AddressDetail</div>
+                        
+                        @if (!addr.IsDefault)
+                        {
+                            <form asp-action="SetDefaultAddress" asp-controller="Account" method="post" class="mt-auto">
+                                <input type="hidden" name="id" value="@addr.Id" />
+                                <button type="submit" class="btn btn-sm btn-outline-secondary w-100 rounded-pill" style="font-size: 0.75rem;">
+                                    Đặt làm mặc định
+                                </button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="col-12 h-100">
+                <div class="d-flex flex-column justify-content-center align-items-center h-100 py-5 rounded-3" style="background: rgba(255,255,255,0.02); border: 1px dashed rgba(255,255,255,0.1); min-height: 250px;">
+                    <i class="fas fa-map-marked-alt fa-3x text-white-50 mb-3 opacity-50"></i>
+                    <p class="text-white-50 text-center mb-0">Bạn chưa thiết lập địa chỉ nhận hàng nào.<br/>Nhấn "Thêm mới" để cập nhật ngay nhé!</p>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@* --- MODAL THÊM ĐỊA CHỈ MỚI --- *@
+<div class="modal fade" id="addressModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content glass-card border-0" style="background: #151921; box-shadow: 0 0 50px rgba(124, 77, 255, 0.2);">
+            <div class="modal-header border-bottom border-secondary border-opacity-10 pb-3">
+                <h5 class="modal-title fw-bold shop-primary-text"><i class="fas fa-map-marked-alt me-2"></i> Thông tin nhận hàng mới</h5>
+                <button type="button" class="btn-close btn-close-white opacity-50" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form asp-action="AddAddress" asp-controller="Account" method="post" id="formAddress">
+                <div class="modal-body py-4">
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-6">
+                            <label class="small text-white-50 mb-2 fw-bold" style="letter-spacing: 0.5px;">TÊN NGƯỜI NHẬN</label>
+                            <input type="text" name="ReceiverName" class="form-control custom-input" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="small text-white-50 mb-2 fw-bold" style="letter-spacing: 0.5px;">SỐ ĐIỆN THOẠI</label>
+                            <input type="tel" name="PhoneNumber" class="form-control custom-input" required>
+                        </div>
+                    </div>
+
+                    <button type="button" class="btn btn-gps w-100 mb-4 rounded-pill py-2" onclick="getCurrentLocation()">
+                        <i class="fas fa-location-arrow me-2"></i> Tự động lấy vị trí hiện tại bằng GPS
+                    </button>
+
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-4">
+                            <label class="small text-white-50 mb-2 fw-bold" style="letter-spacing: 0.5px;">TỈNH/THÀNH PHỐ</label>
+                            <input type="text" name="city" id="city" class="form-control custom-input" placeholder="Ví dụ: Đà Nẵng" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="small text-white-50 mb-2 fw-bold" style="letter-spacing: 0.5px;">PHƯỜNG/XÃ</label>
+                            <input type="text" name="ward" id="ward" class="form-control custom-input" placeholder="Ví dụ: Hòa Hải" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="small text-white-50 mb-2 fw-bold" style="letter-spacing: 0.5px;">SỐ NHÀ, TÊN ĐƯỜNG</label>
+                            <input type="text" name="street" id="street" class="form-control custom-input" placeholder="Ví dụ: 470 Trần Đại Nghĩa" required>
+                        </div>
+                    </div>
+
+                    <input type="hidden" name="AddressDetail" id="fullAddress">
+
+                    <div class="form-check form-switch mt-2">
+                        <input class="form-check-input custom-switch" type="checkbox" name="IsDefault" value="true" id="isDefault">
+                        <label class="form-check-label small text-white-50 ms-2" for="isDefault">Đặt làm địa chỉ mặc định</label>
+                    </div>
+                </div>
+                <div class="modal-footer border-top border-secondary border-opacity-10 pt-3">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary-custom rounded-pill px-5 py-2 fw-bold shadow-lg">LƯU ĐỊA CHỈ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@* --- CSS CHO CHUẨN MÀU PREMIUM --- *@
+<style>
+    .shop-primary-text { color: #9f7aea !important; }
+    .bg-primary-custom { background-color: #9f7aea !important; color: white; }
+    .border-primary-custom { border-color: #9f7aea !important; box-shadow: 0 0 10px rgba(159, 122, 234, 0.1); }
+    
+    .glass-card {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    }
+
+    .address-card { background: rgba(255, 255, 255, 0.01); border: 1px solid rgba(255, 255, 255, 0.08); transition: all 0.2s ease; }
+    .address-card:hover { border-color: rgba(255, 255, 255, 0.2); }
+    .btn-trash { opacity: 0.6; transition: all 0.2s; }
+    .btn-trash:hover { opacity: 1; transform: scale(1.1); }
+
+    .btn-primary-custom { background: linear-gradient(135deg, #9f7aea, #7c4dff); color: white; border: none; transition: transform 0.2s; }
+    .btn-primary-custom:hover { transform: translateY(-2px); color: white; box-shadow: 0 5px 15px rgba(124, 77, 255, 0.3); }
+
+    .custom-input {
+        background: rgba(0,0,0,0.2) !important;
+        border: 1px solid rgba(255,255,255,0.1) !important;
+        color: white !important;
+        border-radius: 10px;
+        padding: 10px 15px;
+    }
+    .custom-input:focus {
+        border-color: #9f7aea !important;
+        box-shadow: 0 0 0 0.25rem rgba(159, 122, 234, 0.25) !important;
+    }
+    
+    .btn-gps {
+        background: rgba(13, 202, 240, 0.1);
+        color: #0dcaf0;
+        border: 1px solid rgba(13, 202, 240, 0.3);
+        transition: all 0.2s;
+    }
+    .btn-gps:hover { background: #0dcaf0; color: #000; }
+
+    .custom-switch:checked { background-color: #9f7aea; border-color: #9f7aea; }
+</style>

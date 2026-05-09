@@ -1,0 +1,49 @@
+﻿@page
+@model RegisterModel
+@{
+    ViewData["Title"] = "Đăng ký tài khoản";
+}
+
+<div class="row justify-content-center mt-5">
+    <div class="col-md-5">
+        <div class="card p-4 shadow-lg" style="background-color: var(--bg-surface); border: 1px solid var(--color-cta); border-radius: 15px;">
+            <div class="text-center mb-4">
+                <h2 style="color: var(--text-main); font-weight: bold;">Tạo tài khoản mới</h2>
+                <p style="color: var(--text-secondary);">Trở thành hội viên của ShopDVH</p>
+            </div>
+
+            <form id="registerForm" asp-route-returnUrl="@Model.ReturnUrl" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+                
+                <div class="form-floating mb-3">
+                    <input asp-for="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="name@example.com" style="background-color: var(--bg-main); color: white; border: 1px solid #333;" />
+                    <label asp-for="Input.Email" style="color: var(--text-secondary);">Email của bạn</label>
+                    <span asp-validation-for="Input.Email" class="text-danger"></span>
+                </div>
+                
+                <div class="form-floating mb-3">
+                    <input asp-for="Input.Password" class="form-control" autocomplete="new-password" aria-required="true" placeholder="password" style="background-color: var(--bg-main); color: white; border: 1px solid #333;" />
+                    <label asp-for="Input.Password" style="color: var(--text-secondary);">Mật khẩu</label>
+                    <span asp-validation-for="Input.Password" class="text-danger"></span>
+                </div>
+                
+                <div class="form-floating mb-4">
+                    <input asp-for="Input.ConfirmPassword" class="form-control" autocomplete="new-password" aria-required="true" placeholder="password" style="background-color: var(--bg-main); color: white; border: 1px solid #333;" />
+                    <label asp-for="Input.ConfirmPassword" style="color: var(--text-secondary);">Xác nhận mật khẩu</label>
+                    <span asp-validation-for="Input.ConfirmPassword" class="text-danger"></span>
+                </div>
+                
+                <button id="registerSubmit" type="submit" class="w-100 btn btn-lg btn-cta mb-3">Đăng ký</button>
+            </form>
+
+            <div class="text-center">
+                <span style="color: var(--text-secondary);">Đã có tài khoản? </span>
+                <a asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl" style="color: var(--color-primary); text-decoration: none; font-weight: bold;">Đăng nhập</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

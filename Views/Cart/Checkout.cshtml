@@ -1,0 +1,240 @@
+﻿@model ShopDVH.ViewModels.CheckoutViewModel
+@{
+    ViewData["Title"] = "Thanh toán - ShopDVH";
+}
+
+<div class="container py-5 mt-4 text-white">
+    <div class="d-flex align-items-center mb-4">
+        <h2 class="fw-bold mb-0 d-flex align-items-center gap-2">
+            <i class="fas fa-shopping-bag shop-primary-text"></i> Xác nhận đơn hàng
+        </h2>
+    </div>
+    
+    <form asp-action="ProcessCheckout" method="post" id="checkoutForm">
+        @* Input ẩn để chắc chắn giá trị PaymentMethod luôn được gửi đi *@
+        <input type="hidden" name="PaymentMethod" id="paymentMethodValue" value="COD" />
+
+        <div class="row g-4">
+            @* --- CỘT TRÁI: THÔNG TIN GIAO HÀNG & THANH TOÁN --- *@
+            <div class="col-lg-7">
+                
+                @* 1. BLOCK CHỌN ĐỊA CHỈ *@
+                <div class="glass-card p-4 mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h5 class="fw-bold mb-0 shop-primary-text"><i class="fas fa-map-marker-alt me-2"></i> Địa chỉ nhận hàng</h5>
+                        <a asp-controller="Account" asp-action="Dashboard" class="btn btn-sm btn-outline-light rounded-pill border-opacity-25 shadow-none small">
+                            <i class="fas fa-plus me-1"></i> Thêm địa chỉ mới
+                        </a>
+                    </div>
+
+                    @if (Model.Addresses != null && Model.Addresses.Any())
+                    {
+                        <div class="d-flex flex-column gap-3">
+                            @foreach (var addr in Model.Addresses)
+                            {
+                                <div class="position-relative">
+                                    <input class="form-check-input position-absolute opacity-0" type="radio" name="SelectedAddressId" value="@addr.Id" id="addr-@addr.Id" @(addr.IsDefault ? "checked" : "") required>
+                                    <label class="address-card w-100 p-3 rounded-3 cursor-pointer d-flex" for="addr-@addr.Id">
+                                        <div class="radio-custom mt-1 me-3"></div>
+                                        <div class="flex-grow-1">
+                                            <div class="d-flex justify-content-between mb-1">
+                                                <span class="fw-bold text-white">@addr.ReceiverName</span>
+                                                <span class="text-white-50 small">@addr.PhoneNumber</span>
+                                            </div>
+                                            <div class="text-white-50 small lh-base">@addr.AddressDetail</div>
+                                        </div>
+                                    </label>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-4 rounded-3" style="background: rgba(255,255,255,0.02); border: 1px dashed rgba(255,255,255,0.1);">
+                            <i class="fas fa-map-marked-alt fa-2x text-white-50 mb-2"></i>
+                            <p class="text-white-50 small mb-0">Bạn chưa có địa chỉ nhận hàng nào.<br/>Hãy thêm địa chỉ để tiếp tục thanh toán nhé!</p>
+                        </div>
+                    }
+                </div>
+
+                @* 2. BLOCK CHỌN PHƯƠNG THỨC THANH TOÁN *@
+                <div class="glass-card p-4">
+                    <h5 class="fw-bold mb-4 shop-primary-text"><i class="fas fa-credit-card me-2"></i> Phương thức thanh toán</h5>
+                    
+                    <div class="row g-3">
+                        @* COD *@
+                        <div class="col-md-4">
+                            <label class="payment-card w-100 text-center p-3 rounded-3" for="pay-cod" onclick="setPaymentMethod('COD')">
+                                <input type="radio" class="d-none" name="PaymentMethodSelector" id="pay-cod" value="COD" checked>
+                                <i class="fas fa-truck d-block mb-2 fs-3 text-info"></i>
+                                <span class="fw-bold small d-block text-white">COD</span>
+                                <span class="text-white-50" style="font-size: 0.65rem;">Thanh toán khi nhận</span>
+                            </label>
+                        </div>
+                        
+                        @* MoMo *@
+                        <div class="col-md-4">
+                            <label class="payment-card w-100 text-center p-3 rounded-3" for="pay-momo" onclick="setPaymentMethod('MoMo')">
+                                <input type="radio" class="d-none" name="PaymentMethodSelector" id="pay-momo" value="MoMo">
+                                <i class="fas fa-wallet d-block mb-2 fs-3 text-danger"></i>
+                                <span class="fw-bold small d-block text-white">Ví MoMo</span>
+                                <span class="text-white-50" style="font-size: 0.65rem;">Thanh toán qua ví</span>
+                            </label>
+                        </div>
+                        
+                        @* VNPAY *@
+                        <div class="col-md-4">
+                            <label class="payment-card w-100 text-center p-3 rounded-3" for="pay-vnpay" onclick="setPaymentMethod('VNPAY')">
+                                <input type="radio" class="d-none" name="PaymentMethodSelector" id="pay-vnpay" value="VNPAY">
+                                <i class="fas fa-university d-block mb-2 fs-3 text-primary"></i>
+                                <span class="fw-bold small d-block text-white">VNPAY</span>
+                                <span class="text-white-50" style="font-size: 0.65rem;">Thẻ ATM / Banking</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @* --- CỘT PHẢI: TÓM TẮT ĐƠN HÀNG --- *@
+            <div class="col-lg-5">
+                <div class="glass-card p-4 sticky-top" style="top: 100px;">
+                    <h5 class="fw-bold mb-4 shop-primary-text"><i class="fas fa-box-open me-2"></i> Sản phẩm trong đơn</h5>
+                    
+                    <div class="checkout-product-list mb-4 pe-2" style="max-height: 350px; overflow-y: auto;">
+                        @foreach (var item in Model.CartItems)
+                        {
+                            <div class="d-flex align-items-center mb-3 pb-3 border-bottom border-secondary border-opacity-10">
+                                <div class="position-relative me-3">
+                                    <img src="@item.Product?.ImageUrl" class="rounded-3" style="width: 55px; height: 55px; object-fit: cover; border: 1px solid rgba(255,255,255,0.1);">
+                                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-secondary border border-dark" style="font-size: 0.65rem;">
+                                        @item.Quantity
+                                    </span>
+                                </div>
+                                <div class="flex-grow-1 overflow-hidden pe-2">
+                                    <div class="text-white small fw-bold text-truncate">@item.Product?.Name</div>
+                                    @if (item.Product?.DiscountPercent > 0)
+                                    {
+                                        <div class="text-white-50" style="font-size: 0.7rem;"><del>@item.Product.Price.ToString("N0")₫</del></div>
+                                    }
+                                </div>
+                                <div class="text-white fw-bold small">
+                                    @((item.Product.FinalPrice * item.Quantity).ToString("N0"))₫
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    
+                    <div class="mt-4 pt-2">
+                        <div class="d-flex justify-content-between mb-2 text-white-50 small">
+                            <span>Tạm tính (@Model.CartItems.Sum(x => x.Quantity) sản phẩm):</span>
+                            <span class="text-white">@Model.TotalAmount.ToString("N0")₫</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-4 text-white-50 small">
+                            <span>Phí vận chuyển:</span>
+                            <span class="text-success fw-bold">Miễn phí</span>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between align-items-center p-3 rounded-3 mb-4" style="background: rgba(124, 92, 255, 0.1); border: 1px solid rgba(124, 92, 255, 0.2);">
+                            <span class="fw-bold text-white fs-6">TỔNG CỘNG</span>
+                            <span class="shop-primary-text fw-bold fs-3">@Model.TotalAmount.ToString("N0")₫</span>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-checkout w-100 rounded-pill py-3 fw-bold shadow-lg">
+                            XÁC NHẬN ĐẶT HÀNG
+                        </button>
+                        
+                        <div class="text-center mt-3">
+                            <a asp-action="Index" class="text-white-50 text-decoration-none small hover-text-white">
+                                <i class="fas fa-arrow-left me-1"></i> Quay lại giỏ hàng
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@* --- SCRIPT XỬ LÝ CHỌN THANH TOÁN --- *@
+@section Scripts {
+    <script>
+        function setPaymentMethod(method) {
+            // 1. Cập nhật giá trị vào input ẩn để gửi về Server
+            document.getElementById('paymentMethodValue').value = method;
+            
+            // 2. Cập nhật giao diện (Viền tím cho ô được chọn)
+            document.querySelectorAll('.payment-card').forEach(card => {
+                card.classList.remove('active-payment');
+            });
+            event.currentTarget.classList.add('active-payment');
+        }
+
+        // Mặc định chọn COD lúc đầu
+        document.addEventListener("DOMContentLoaded", function() {
+            document.querySelector('label[for="pay-cod"]').classList.add('active-payment');
+        });
+    </script>
+}
+
+@* --- CSS ĐỒNG BỘ PREMIUM DARK --- *@
+<style>
+    .shop-primary-text { color: #9f7aea !important; }
+    
+    .glass-card {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    }
+
+    .address-card {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        transition: all 0.2s ease;
+    }
+    
+    .radio-custom {
+        width: 18px; height: 18px; border-radius: 50%;
+        border: 2px solid rgba(255,255,255,0.3); position: relative;
+    }
+
+    input[name="SelectedAddressId"]:checked + .address-card {
+        background: rgba(159, 122, 234, 0.05); border-color: #9f7aea;
+    }
+    
+    input[name="SelectedAddressId"]:checked + .address-card .radio-custom {
+        border-color: #9f7aea;
+    }
+    
+    input[name="SelectedAddressId"]:checked + .address-card .radio-custom::after {
+        content: ''; position: absolute; width: 10px; height: 10px;
+        background: #9f7aea; border-radius: 50%;
+        top: 50%; left: 50%; transform: translate(-50%, -50%);
+    }
+
+    /* Style cho ô thanh toán */
+    .payment-card {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        cursor: pointer; transition: all 0.2s ease;
+    }
+
+    .active-payment {
+        background: rgba(159, 122, 234, 0.1) !important;
+        border-color: #9f7aea !important;
+        box-shadow: 0 0 15px rgba(159, 122, 234, 0.3);
+    }
+
+    .btn-checkout {
+        background: linear-gradient(135deg, #9f7aea, #7c4dff);
+        color: white; border: none; transition: transform 0.2s;
+    }
+    
+    .btn-checkout:hover { transform: translateY(-2px); color: white; box-shadow: 0 8px 20px rgba(124, 77, 255, 0.4) !important; }
+    .hover-text-white:hover { color: white !important; }
+
+    /* Custom scrollbar */
+    .checkout-product-list::-webkit-scrollbar { width: 4px; }
+    .checkout-product-list::-webkit-scrollbar-track { background: transparent; }
+    .checkout-product-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+</style>

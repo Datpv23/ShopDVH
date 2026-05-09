@@ -1,0 +1,406 @@
+﻿@model IEnumerable<ShopDVH.Models.ChatMessage>
+@using System.Text.RegularExpressions
+@using ShopDVH.Data
+@inject ApplicationDbContext _context
+
+@{
+    ViewData["Title"] = "Trung tâm tin nhắn";
+    
+    // Nhóm theo UserId hoặc ConnectionId
+    var clientMessages = Model.Where(m => !m.IsFromAdmin).ToList();
+    var groupedMessages = clientMessages.GroupBy(m => !string.IsNullOrEmpty(m.UserId) ? m.UserId : m.ConnectionId).ToList();
+    
+    // BÍ KÍP: Lấy sẵn danh sách sản phẩm để tí nữa nhét vào Popup
+    var products = _context.Products.ToList();
+}
+
+<div class="container-fluid mt-4">
+    <div class="card shadow-lg border-0" style="background: #1a1625; border-radius: 15px; overflow: hidden; height: 75vh;">
+        <div class="row g-0 h-100">
+            
+            <div class="col-md-4 border-end border-secondary h-100 d-flex flex-column" style="background: #1e1a2f;">
+                <div class="p-3" style="background: linear-gradient(45deg, #7c5cff, #00d2ff);">
+                    <h6 class="text-white mb-0 fw-bold"><i class="fab fa-facebook-messenger me-2"></i> Đoạn chat</h6>
+                </div>
+                
+                <div class="user-list-container flex-grow-1" style="overflow-y: auto;" id="user-list">
+                    @if (!groupedMessages.Any())
+                    {
+                        <div class="text-center text-muted p-4 small" id="empty-user-list">Chưa có cuộc trò chuyện nào</div>
+                    }
+                    
+                    @foreach (var group in groupedMessages)
+                    {
+                        var identifier = group.Key; 
+                        var senderName = group.Last().SenderName;
+                        
+                        var safeId = Regex.Replace(senderName ?? "", "[^a-zA-Z0-9]", ""); 
+                        
+                        var latestMsg = Model.Where(m => m.UserId == identifier || (m.UserId == null && m.ConnectionId == identifier)).LastOrDefault();
+                        
+                        // Làm gọn Text xem trước nếu là Ảnh hoặc Sản phẩm
+                        var rawPreview = latestMsg?.Message ?? "";
+                        if (rawPreview.StartsWith("[SP]")) rawPreview = "[Sản phẩm]";
+                        else if (rawPreview.StartsWith("[IMG]")) rawPreview = "[Hình ảnh]";
+                        var previewText = latestMsg?.IsFromAdmin == true ? $"Bạn: {rawPreview}" : rawPreview;
+                        
+                        var isUnread = latestMsg != null && !latestMsg.IsFromAdmin;
+                        var badgeClass = isUnread ? "" : "d-none";
+                        
+                        <div class="user-list-item p-3 border-bottom border-secondary" data-target="@safeId" data-username="@senderName" style="cursor: pointer; transition: 0.2s;">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="d-flex align-items-center overflow-hidden">
+                                    <div class="rounded-circle bg-primary text-white d-flex justify-content-center align-items-center me-3" style="width: 40px; height: 40px; font-weight: bold;">
+                                        @senderName.Substring(0, 1).ToUpper()
+                                    </div>
+                                    <div>
+                                        <h6 class="text-white mb-1 text-truncate" style="max-width: 150px;">@senderName</h6>
+                                        <small class="text-truncate d-block preview-msg" style="max-width: 150px; color: #b0b3b8;">@previewText</small>
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    <span class="badge bg-danger rounded-pill new-msg-badge @badgeClass">Mới</span>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="col-md-8 h-100 d-flex flex-column position-relative" style="background: #0f0c1a;">
+                
+                <div id="default-chat-screen" class="d-flex flex-column justify-content-center align-items-center h-100 text-muted">
+                    <i class="fas fa-comments fa-4x mb-3 opacity-25"></i>
+                    <h5>Chọn một đoạn chat để bắt đầu</h5>
+                </div>
+
+                <div id="chat-panes-container" class="h-100 w-100">
+                    @foreach (var group in groupedMessages)
+                    {
+                        var identifier = group.Key;
+                        var senderName = group.Last().SenderName;
+                        var safeId = Regex.Replace(senderName ?? "", "[^a-zA-Z0-9]", ""); 
+                        var latestClientId = group.Last().ConnectionId;
+
+                        var fullHistory = Model.Where(m => 
+                            (!string.IsNullOrEmpty(identifier) && m.UserId == identifier) || 
+                            (string.IsNullOrEmpty(identifier) && m.ConnectionId == identifier)
+                        ).OrderBy(m => m.Timestamp).ToList();
+
+                        <div class="chat-pane h-100 d-none flex-column" id="pane-@safeId" data-clientid="@latestClientId">
+                            <div class="p-3 border-bottom border-secondary d-flex justify-content-between align-items-center" style="background: #1a1625;">
+                                <h6 class="text-info mb-0 fw-bold">@senderName</h6>
+                            </div>
+                            
+                            <div class="msg-history p-3 flex-grow-1" id="history-@safeId" style="overflow-y: auto; display: flex; flex-direction: column; gap: 12px;">
+                                @foreach (var msg in fullHistory)
+                                {
+                                    // BỘ LỌC BIẾN MÃ [SP] VÀ [IMG] THÀNH GIAO DIỆN C#
+                                    string displayContent = msg.Message;
+                                    
+                                    if (msg.Message.StartsWith("[IMG]")) {
+                                        var url = msg.Message.Replace("[IMG]", "");
+                                        displayContent = $"<img src='{url}' style='max-width: 200px; border-radius: 10px; cursor: pointer;' onclick=\"window.open('{url}')\" />";
+                                    }
+                                    else if (msg.Message.StartsWith("[SP]")) {
+                                        var parts = msg.Message.Replace("[SP]", "").Split('|');
+                                        if (parts.Length >= 5) {
+                                            var oldHtml = (parts[4] != "0đ" && parts[4] != "0") ? $"<del style='color:#888; font-size:0.8rem; margin-left:8px;'>{parts[4]}</del>" : "";
+                                            displayContent = $@"
+                                                <a href='/Home/Index?searchString={parts[1]}' style='display:flex; align-items:center; background:#1e1a2f; border:1px solid #3d3652; border-radius:12px; padding:10px; text-decoration:none; color:white; min-width:260px; max-width: 300px;'>
+                                                    <div style='background:#fff; border-radius:8px; padding:2px; margin-right:12px; width:55px; height:55px; flex-shrink: 0;'>
+                                                        <img src='{parts[2]}' style='width:100%; height:100%; object-fit:cover; border-radius:6px;' />
+                                                    </div>
+                                                    <div style='flex-grow:1; overflow:hidden;'>
+                                                        <div style='font-weight:600; font-size:0.9rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:4px;'>{parts[1]}</div>
+                                                        <div style='display:flex; align-items:baseline;'>
+                                                            <span style='color:#ff416c; font-weight:bold; font-size:0.95rem;'>{parts[3]}</span>
+                                                            {oldHtml}
+                                                        </div>
+                                                    </div>
+                                                </a>";
+                                        }
+                                    }
+
+                                    // HIỂN THỊ TIN NHẮN
+                                    if (msg.IsFromAdmin) {
+                                        <div class="text-end mb-1">
+                                            <div class="d-inline-block text-start" style="background: #7c5cff; color: white; font-size: 0.85rem; padding: 8px 14px; border-radius: 18px 18px 4px 18px; max-width: 85%;">
+                                                <div>@Html.Raw(displayContent)</div>
+                                                <div style="font-size: 0.65rem; opacity: 0.7; text-align: right; margin-top: 3px;">@msg.Timestamp.ToString("HH:mm")</div>
+                                            </div>
+                                        </div>
+                                    } else {
+                                        <div class="text-start mb-1">
+                                            <div class="d-inline-block text-start" style="background: #252131; color: white; border: 1px solid #3d3652; font-size: 0.85rem; padding: 8px 14px; border-radius: 18px 18px 18px 4px; max-width: 85%;">
+                                                <div>@Html.Raw(displayContent)</div>
+                                                <div style="font-size: 0.65rem; opacity: 0.5; text-align: right; margin-top: 3px;">@msg.Timestamp.ToString("HH:mm")</div>
+                                            </div>
+                                        </div>
+                                    }
+                                }
+                            </div>
+                            
+                            <div class="p-3 border-top border-secondary" style="background: #1a1625;">
+                                <div class="input-group">
+                                    <!-- NÚT GỬI SẢN PHẨM -->
+                                    <button class="btn px-3 text-white" data-bs-toggle="modal" data-bs-target="#productModal" style="background: #3d3652; border-right: 1px solid #1a1625;" title="Gửi sản phẩm">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                    <input type="text" class="form-control bg-dark text-white border-0 shadow-none reply-input" placeholder="Nhập tin nhắn..." data-safeid="@safeId">
+                                    <button class="btn btn-primary px-4 send-reply" data-safeid="@safeId"><i class="fas fa-paper-plane"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================= POPUP CHỌN SẢN PHẨM ================= -->
+<div class="modal fade" id="productModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark text-white" style="border-radius: 20px; border: 1px solid rgba(255,255,255,0.1);">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold text-info"><i class="fas fa-box-open me-2"></i>Chọn sản phẩm</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <select id="select-product-to-send" class="form-select w-100">
+                    <option value="">-- Gõ tên để tìm sản phẩm --</option>
+                    @foreach (var p in products)
+                    {
+                        var priceStr = p.DiscountPercent > 0 ? p.FinalPrice.ToString("N0") + "đ" : p.Price.ToString("N0") + "đ";
+                        var oldPriceStr = p.DiscountPercent > 0 ? p.Price.ToString("N0") + "đ" : "0đ";
+                        <option value="@p.Id" data-name="@p.Name" data-img="@p.ImageUrl" data-price="@priceStr" data-oldprice="@oldPriceStr">@p.Name</option>
+                    }
+                </select>
+                <button id="btn-confirm-send-product" class="btn fw-bold w-100 mt-4 py-2" style="background: linear-gradient(45deg, #7c5cff, #00d2ff); color: white; border-radius: 10px;">
+                    <i class="fas fa-paper-plane me-2"></i> Gửi Sản Phẩm Này
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .user-list-item:hover { background: rgba(255, 255, 255, 0.05); }
+    .user-list-item.active { background: rgba(124, 92, 255, 0.2); border-left: 4px solid #7c5cff; }
+    .msg-history::-webkit-scrollbar, .user-list-container::-webkit-scrollbar { width: 5px; }
+    .msg-history::-webkit-scrollbar-thumb, .user-list-container::-webkit-scrollbar-thumb { background: #555; border-radius: 10px; }
+    
+    /* STYLE CHO SELECT2 */
+    .select2-container--default .select2-selection--single { background-color: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; height: 40px; }
+    .select2-container--default .select2-selection--single .select2-selection__rendered { color: white; line-height: 38px; padding-left: 12px; }
+    .select2-container--default .select2-selection--single .select2-selection__arrow { height: 38px; }
+    .select2-dropdown { background-color: #222; border: 1px solid rgba(255,255,255,0.1); color: white; }
+    .select2-search--dropdown .select2-search__field { background-color: #333; color: white; border: 1px solid #555; border-radius: 5px; }
+    .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable { background-color: #7c5cff; color: white; }
+    .select2-container--default .select2-results__option--selected { background-color: rgba(255,255,255,0.1); }
+</style>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    
+    <script>
+        let currentActiveSafeId = null;
+
+        function getCurrentTime() {
+            var now = new Date();
+            return now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+        }
+
+        // BỘ LỌC JAVASCRIPT: Biến [IMG] và [SP] thành HTML trên Realtime
+        function formatMessage(msg) {
+            if (msg.startsWith("[IMG]")) {
+                let url = msg.replace("[IMG]", "");
+                return `<img src="${url}" style="max-width: 200px; border-radius: 10px; cursor: pointer;" onclick="window.open('${url}')" />`;
+            }
+            if (msg.startsWith("[SP]")) {
+                let parts = msg.replace("[SP]", "").split('|');
+                if (parts.length >= 5) {
+                    let oldHtml = (parts[4] !== "0đ" && parts[4] !== "0") ? `<del style="color:#888; font-size:0.8rem; margin-left:8px;">${parts[4]}</del>` : "";
+                    return `
+                        <a href="/Home/Index?searchString=${encodeURIComponent(parts[1])}" style="display:flex; align-items:center; background:#1e1a2f; border:1px solid #3d3652; border-radius:12px; padding:10px; text-decoration:none; color:white; min-width:260px; max-width: 300px;">
+                            <div style="background:#fff; border-radius:8px; padding:2px; margin-right:12px; width:55px; height:55px; flex-shrink: 0;">
+                                <img src="${parts[2]}" style="width:100%; height:100%; object-fit:cover; border-radius:6px;" />
+                            </div>
+                            <div style="flex-grow:1; overflow:hidden;">
+                                <div style="font-weight:600; font-size:0.9rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:4px;">${parts[1]}</div>
+                                <div style="display:flex; align-items:baseline;">
+                                    <span style="color:#ff416c; font-weight:bold; font-size:0.95rem;">${parts[3]}</span>
+                                    ${oldHtml}
+                                </div>
+                            </div>
+                        </a>`;
+                }
+            }
+            return msg; 
+        }
+
+
+        // XỬ LÝ NÚT GỬI SẢN PHẨM
+        $('#btn-confirm-send-product').click(function() {
+            let selected = $('#select-product-to-send').find(':selected');
+            if(!selected.val()) {
+                alert("Bạn chưa chọn sản phẩm nào!"); 
+                return;
+            }
+
+            if(!currentActiveSafeId) {
+                alert("Bạn chưa chọn Khách hàng để gửi!");
+                $('#productModal').modal('hide');
+                return;
+            }
+
+            let id = selected.val();
+            let name = selected.data('name');
+            let img = selected.data('img');
+            let price = selected.data('price');
+            let oldprice = selected.data('oldprice');
+
+            // Ghép chuỗi [SP]
+            let spMessage = `[SP]${id}|${name}|${img}|${price}|${oldprice}`;
+
+            // Gửi đi
+            let inputField = $(`input[data-safeid="${currentActiveSafeId}"]`);
+            inputField.val(spMessage);
+            $(`.send-reply[data-safeid="${currentActiveSafeId}"]`).click();
+
+            // Đóng modal
+            $('#productModal').modal('hide');
+            $('#select-product-to-send').val('').trigger('change');
+        });
+
+        $(document).on('click', '.user-list-item', function () {
+            let safeId = $(this).data('target');
+            currentActiveSafeId = safeId;
+
+            $('.user-list-item').removeClass('active');
+            $(this).addClass('active');
+            $(this).find('.new-msg-badge').addClass('d-none');
+
+            $('#default-chat-screen').addClass('d-none');
+            $('.chat-pane').removeClass('d-flex').addClass('d-none');
+            $(`#pane-${safeId}`).removeClass('d-none').addClass('d-flex');
+
+            let historyBox = $(`#history-${safeId}`);
+            historyBox.scrollTop(historyBox[0].scrollHeight);
+        });
+
+        const connection = new signalR.HubConnectionBuilder().withUrl("/chatHub").build();
+
+        connection.on("ReceiveMessageFromClient", function (clientId, userName, message) {
+            $('#empty-user-list').hide();
+            
+            let safeId = userName.replace(/[^a-zA-Z0-9]/g, '');
+            let userListItem = $(`.user-list-item[data-target="${safeId}"]`);
+            let timeStr = getCurrentTime();
+
+            let previewText = message.startsWith("[SP]") ? "[Sản phẩm]" : (message.startsWith("[IMG]") ? "[Hình ảnh]" : message);
+
+            if (userListItem.length > 0) {
+                userListItem.find('.preview-msg').text(previewText);
+                $('#user-list').prepend(userListItem); 
+                
+                $(`#history-${safeId}`).append(`
+                    <div class="text-start mb-1">
+                        <div class="d-inline-block text-start" style="background: #252131; color: white; border: 1px solid #3d3652; font-size: 0.85rem; padding: 8px 14px; border-radius: 18px 18px 18px 4px; max-width: 85%;">
+                            <div>${formatMessage(message)}</div>
+                            <div style="font-size: 0.65rem; opacity: 0.5; text-align: right; margin-top: 3px;">${timeStr}</div>
+                        </div>
+                    </div>
+                `);
+                $(`#pane-${safeId}`).attr('data-clientid', clientId);
+
+                if (currentActiveSafeId !== safeId) {
+                    userListItem.find('.new-msg-badge').removeClass('d-none');
+                } else {
+                    let historyBox = $(`#history-${safeId}`);
+                    historyBox.scrollTop(historyBox[0].scrollHeight);
+                }
+            } else {
+                var letter = userName.charAt(0).toUpperCase();
+                
+                var newItemHtml = `
+                    <div class="user-list-item p-3 border-bottom border-secondary" data-target="${safeId}" data-username="${userName}" style="cursor: pointer;">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div class="d-flex align-items-center overflow-hidden">
+                                <div class="rounded-circle bg-primary text-white d-flex justify-content-center align-items-center me-3" style="width: 40px; height: 40px; font-weight: bold;">${letter}</div>
+                                <div>
+                                    <h6 class="text-white mb-1 text-truncate" style="max-width: 150px;">${userName}</h6>
+                                    <small class="text-truncate d-block preview-msg" style="max-width: 150px; color: #b0b3b8;">${previewText}</small>
+                                </div>
+                            </div>
+                            <div class="text-end"><span class="badge bg-danger rounded-pill new-msg-badge">Mới</span></div>
+                        </div>
+                    </div>`;
+                $('#user-list').prepend(newItemHtml);
+
+                var newPaneHtml = `
+                    <div class="chat-pane h-100 d-none flex-column" id="pane-${safeId}" data-clientid="${clientId}">
+                        <div class="p-3 border-bottom border-secondary d-flex justify-content-between align-items-center" style="background: #1a1625;">
+                            <h6 class="text-info mb-0 fw-bold">${userName}</h6>
+                        </div>
+                        <div class="msg-history p-3 flex-grow-1" id="history-${safeId}" style="overflow-y: auto; display: flex; flex-direction: column; gap: 12px;">
+                            <div class="text-start mb-1">
+                                <div class="d-inline-block text-start" style="background: #252131; color: white; border: 1px solid #3d3652; font-size: 0.85rem; padding: 8px 14px; border-radius: 18px 18px 18px 4px; max-width: 85%;">
+                                    <div>${formatMessage(message)}</div>
+                                    <div style="font-size: 0.65rem; opacity: 0.5; text-align: right; margin-top: 3px;">${timeStr}</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-3 border-top border-secondary" style="background: #1a1625;">
+                            <div class="input-group">
+                                <button class="btn px-3 text-white" data-bs-toggle="modal" data-bs-target="#productModal" style="background: #3d3652; border-right: 1px solid #1a1625;" title="Gửi sản phẩm">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                                <input type="text" class="form-control bg-dark text-white border-0 shadow-none reply-input" placeholder="Aa" data-safeid="${safeId}">
+                                <button class="btn btn-primary px-4 send-reply" data-safeid="${safeId}"><i class="fas fa-paper-plane"></i></button>
+                            </div>
+                        </div>
+                    </div>`;
+                $('#chat-panes-container').append(newPaneHtml);
+            }
+        });
+
+        connection.start().catch(err => console.error(err.toString()));
+
+        function sendReply(safeId) {
+            let input = $(`input[data-safeid="${safeId}"]`);
+            let msg = input.val().trim();
+            let clientId = $(`#pane-${safeId}`).attr('data-clientid');
+            let timeStr = getCurrentTime();
+
+            if (msg !== "") {
+                connection.invoke("ReplyToClient", clientId, msg).catch(err => console.error(err.toString()));
+                
+                $(`#history-${safeId}`).append(`
+                    <div class="text-end mb-1">
+                        <div class="d-inline-block text-start" style="background: #7c5cff; color: white; font-size: 0.85rem; padding: 8px 14px; border-radius: 18px 18px 4px 18px; max-width: 85%;">
+                            <div>${formatMessage(msg)}</div>
+                            <div style="font-size: 0.65rem; opacity: 0.7; text-align: right; margin-top: 3px;">${timeStr}</div>
+                        </div>
+                    </div>
+                `);
+                input.val('');
+                
+                let historyBox = $(`#history-${safeId}`);
+                historyBox.scrollTop(historyBox[0].scrollHeight);
+                
+                let previewText = msg.startsWith("[SP]") ? "[Sản phẩm]" : (msg.startsWith("[IMG]") ? "[Hình ảnh]" : msg);
+                let userListItem = $(`.user-list-item[data-target="${safeId}"]`);
+                userListItem.find('.preview-msg').text("Bạn: " + previewText);
+                $('#user-list').prepend(userListItem);
+            }
+        }
+
+        $(document).on('click', '.send-reply', function () { sendReply($(this).data('safeid')); });
+        $(document).on('keypress', '.reply-input', function (e) {
+            if (e.which == 13) { sendReply($(this).data('safeid')); return false; }
+        });
+    </script>
+}

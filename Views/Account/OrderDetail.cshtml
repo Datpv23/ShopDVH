@@ -1,0 +1,175 @@
+﻿@model ShopDVH.Models.Order
+@{
+    ViewData["Title"] = "Chi tiết đơn hàng " + Model.OrderCode;
+}
+
+<div class="container py-5 mt-5 text-white">
+    @* --- HEADER: Điều hướng & Trạng thái --- *@
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1" style="font-size: 0.85rem;">
+                    <li class="breadcrumb-item"><a asp-action="Orders" class="text-decoration-none" style="color: #a881af;">Đơn hàng của tôi</a></li>
+                    <li class="breadcrumb-item active text-white-50" aria-current="page">Chi tiết @Model.OrderCode</li>
+                </ol>
+            </nav>
+            <h2 class="fw-bold mb-0 d-flex align-items-center gap-2">
+                Đơn hàng @Model.OrderCode
+                <span class="badge-status @Model.Status ms-2">@Model.Status.ToUpper()</span>
+            </h2>
+            <div class="text-white-50 small mt-2">
+                <i class="far fa-clock me-1"></i> Ngày đặt: @Model.OrderDate.ToString("HH:mm - dd/MM/yyyy")
+            </div>
+        </div>
+        <div>
+            <a asp-action="Orders" class="btn btn-outline-light rounded-pill px-4 border-opacity-25 shadow-none">
+                <i class="fas fa-arrow-left me-2"></i> Quay lại
+            </a>
+        </div>
+    </div>
+
+    @* --- HÀNG 1: THÔNG TIN NHẬN HÀNG & THANH TOÁN --- *@
+    <div class="row g-4 mb-4">
+        @* Cột 1: Thông tin khách hàng *@
+        <div class="col-lg-6">
+            <div class="order-card p-4 h-100">
+                <h5 class="fw-bold mb-4 shop-primary-text"><i class="fas fa-map-marker-alt me-2"></i> Thông tin nhận hàng</h5>
+                <div class="d-flex flex-column gap-3">
+                    <div>
+                        <div class="text-white-50 small text-uppercase mb-1" style="font-size: 0.75rem; letter-spacing: 1px;">Người nhận</div>
+                        <div class="fw-bold fs-6">@Model.ReceiverName</div>
+                    </div>
+                    <div>
+                        <div class="text-white-50 small text-uppercase mb-1" style="font-size: 0.75rem; letter-spacing: 1px;">Số điện thoại</div>
+                        <div class="fw-bold fs-6">@Model.PhoneNumber</div>
+                    </div>
+                    <div>
+                        <div class="text-white-50 small text-uppercase mb-1" style="font-size: 0.75rem; letter-spacing: 1px;">Địa chỉ giao hàng</div>
+                        <div class="text-white opacity-75 small lh-base">@Model.ShippingAddress</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @* Cột 2: Thanh toán *@
+        <div class="col-lg-6">
+            <div class="order-card p-4 h-100">
+                <h5 class="fw-bold mb-4 shop-primary-text"><i class="fas fa-credit-card me-2"></i> Phương thức thanh toán</h5>
+                
+                <div class="d-flex align-items-center p-3 rounded-3 mb-3" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05);">
+                    <div class="icon-box me-3">
+                        <i class="@(Model.PaymentMethod == "COD" ? "fas fa-truck text-info" : "fas fa-wallet text-danger") fs-3"></i>
+                    </div>
+                    <div>
+                        <div class="text-white-50 small mb-1">Phương thức đã chọn</div>
+                        <div class="fw-bold fs-5">@Model.PaymentMethod</div>
+                    </div>
+                </div>
+
+                <div class="status-box p-3 rounded-3" style="background: rgba(255,255,255,0.02); border: 1px dashed rgba(255,255,255,0.1);">
+                    @if (Model.PaymentMethod == "MoMo" || Model.PaymentMethod == "VNPAY" || Model.PaymentMethod == "QR")
+                    {
+                        <div class="text-success small fw-bold d-flex align-items-center">
+                            <i class="fas fa-check-circle fs-5 me-2"></i> 
+                            Đã thanh toán thành công bằng phương thức @Model.PaymentMethod
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-warning small fw-bold d-flex align-items-center">
+                            <i class="fas fa-hand-holding-usd fs-5 me-2"></i> 
+                            Khách hàng thanh toán bằng tiền mặt khi nhận hàng (COD)
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* --- HÀNG 2: DANH SÁCH SẢN PHẨM --- *@
+    <div class="row">
+        <div class="col-12">
+            <div class="order-card p-4">
+                <h5 class="fw-bold mb-4 shop-primary-text"><i class="fas fa-box-open me-2"></i> Sản phẩm trong đơn</h5>
+                
+                <div class="table-responsive">
+                    <table class="table table-dark table-borderless align-middle mb-0">
+                        <thead>
+                            <tr class="text-white-50 small border-bottom border-secondary border-opacity-25 text-uppercase">
+                                <th class="pb-3 fw-normal">Sản phẩm</th>
+                                <th class="pb-3 text-center fw-normal" style="width: 100px;">Số lượng</th>
+                                <th class="pb-3 text-end fw-normal" style="width: 150px;">Thành tiền</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.OrderItems)
+                            {
+                                <tr class="border-bottom border-secondary border-opacity-10">
+                                    <td class="py-3">
+                                        <div class="d-flex align-items-center">
+                                            <img src="@item.Product?.ImageUrl" class="rounded-3 me-3" style="width: 65px; height: 65px; object-fit: cover; border: 1px solid rgba(255,255,255,0.05);">
+                                            <div>
+                                                <div class="fw-bold text-white mb-1">@item.Product?.Name</div>
+                                                <div class="shop-primary-text small fw-bold">@item.Price.ToString("N0")₫</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="text-center text-white fw-bold">@item.Quantity</td>
+                                    <td class="text-end text-white fw-bold">@((item.Price * item.Quantity).ToString("N0"))₫</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                @* TỔNG KẾT TIỀN *@
+                <div class="mt-4 pt-3 border-top border-secondary border-opacity-25 row justify-content-end">
+                    <div class="col-md-5 col-lg-4">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-white-50">Tạm tính:</span>
+                            <span class="text-white">@Model.TotalAmount.ToString("N0")₫</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-3">
+                            <span class="text-white-50">Phí vận chuyển:</span>
+                            <span class="text-success small fw-bold">Miễn phí</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center p-3 rounded-3" style="background: rgba(124, 92, 255, 0.1); border: 1px solid rgba(124, 92, 255, 0.2);">
+                            <span class="fw-bold text-white fs-5">TỔNG CỘNG</span>
+                            <span class="shop-primary-text fw-bold fs-4">@Model.TotalAmount.ToString("N0")₫</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Card nền trong suốt, ăn theo màu trang chủ */
+    .order-card {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Màu tím chủ đạo của ShopDVH */
+    .shop-primary-text {
+        color: #9f7aea !important; 
+    }
+
+    /* Badge Trạng thái */
+    .badge-status {
+        font-size: 0.7rem;
+        padding: 5px 12px;
+        border-radius: 8px;
+        letter-spacing: 1px;
+    }
+    .Pending { background: rgba(255, 193, 7, 0.15); color: #ffc107; border: 1px solid rgba(255, 193, 7, 0.3); }
+    .Confirmed { background: rgba(13, 202, 240, 0.15); color: #0dcaf0; border: 1px solid rgba(13, 202, 240, 0.3); }
+    .Shipping { background: rgba(159, 122, 234, 0.15); color: #9f7aea; border: 1px solid rgba(159, 122, 234, 0.3); }
+    .Delivered { background: rgba(25, 135, 84, 0.15); color: #20c997; border: 1px solid rgba(25, 135, 84, 0.3); }
+    .Cancelled { background: rgba(220, 53, 69, 0.15); color: #ff4d4d; border: 1px solid rgba(220, 53, 69, 0.3); }
+
+    table th, table td { background: transparent !important; }
+</style>

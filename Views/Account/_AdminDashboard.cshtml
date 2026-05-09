@@ -1,0 +1,190 @@
+﻿@model ShopDVH.ViewModels.DashboardViewModel
+
+<div class="d-flex flex-column gap-4">
+    
+    @* --- HÀNG 1: THỐNG KÊ DOANH THU & QUẢN LÝ NHANH --- *@
+    <div class="row g-4">
+        @* Biểu đồ doanh thu *@
+        <div class="col-xl-8">
+            <div class="glass-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h5 class="fw-bold mb-0 shop-primary-text"><i class="fas fa-chart-line me-2"></i> Thống kê doanh thu</h5>
+                    <span class="badge rounded-pill bg-primary-custom px-3 py-2 small">Năm @DateTime.Now.Year</span>
+                </div>
+                
+                <div style="height: 300px; width: 100%;">
+                    <canvas id="revenueChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        @* Quản lý nhanh *@
+        <div class="col-xl-4">
+            <div class="glass-card p-4 h-100 d-flex flex-column">
+                <h5 class="fw-bold mb-4 shop-primary-text"><i class="fas fa-bolt me-2"></i> Quản lý nhanh</h5>
+                
+                <div class="d-flex flex-column gap-3 flex-grow-1 justify-content-center">
+                    <a asp-controller="Product" asp-action="Create" class="btn btn-primary-custom w-100 rounded-pill py-3 fw-bold shadow-lg d-flex align-items-center justify-content-center">
+                        <i class="fas fa-plus-circle fa-lg me-2"></i> Đăng sản phẩm mới
+                    </a>
+                    
+                    <a asp-controller="Shorts" asp-action="Index" class="btn btn-outline-light w-100 rounded-pill py-3 border-opacity-25 hover-purple d-flex align-items-center justify-content-center">
+                        <i class="fas fa-video fa-lg me-2 text-danger"></i> Quản lý Video Shorts
+                    </a>
+
+                    <a asp-controller="Account" asp-action="Orders" class="btn btn-outline-light w-100 rounded-pill py-3 border-opacity-25 hover-purple d-flex align-items-center justify-content-center mt-2">
+                        <i class="fas fa-clipboard-list fa-lg me-2 text-info"></i> Duyệt đơn hàng
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* --- HÀNG 2: QUẢN LÝ NGƯỜI DÙNG --- *@
+    <div class="glass-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h5 class="fw-bold mb-0 shop-primary-text"><i class="fas fa-users me-2"></i> Quản lý tài khoản (Users)</h5>
+            <div class="input-group" style="width: 250px;">
+                <span class="input-group-text bg-transparent border-secondary border-opacity-25 text-white-50 border-end-0 rounded-start-pill"><i class="fas fa-search"></i></span>
+                <input type="text" class="form-control bg-transparent border-secondary border-opacity-25 text-white border-start-0 rounded-end-pill shadow-none custom-search" placeholder="Tìm email...">
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-dark table-borderless align-middle mb-0 custom-table">
+                <thead>
+                    <tr class="text-uppercase text-white-50 small border-bottom border-secondary border-opacity-10">
+                        <th class="pb-3 fw-normal text-center" style="width: 50px;">STT</th>
+                        <th class="pb-3 fw-normal" style="letter-spacing: 1px;">Khách hàng</th>
+                        <th class="pb-3 fw-normal" style="letter-spacing: 1px;">Email / Liên hệ</th>
+                        <th class="pb-3 fw-normal" style="letter-spacing: 1px;">Vai trò</th>
+                        <th class="pb-3 text-end fw-normal" style="letter-spacing: 1px;">Hành động</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.AllUsers != null && Model.AllUsers.Any())
+                    {
+                        int stt = 1;
+                        foreach (var u in Model.AllUsers)
+                        {
+                            <tr class="order-row border-bottom border-secondary border-opacity-10">
+                                <td class="py-3 text-center text-white-50">@stt</td>
+                                <td class="d-flex align-items-center gap-3">
+                                    @* --- SỬA LẠI LOGIC LẤY ẢNH Ở ĐÂY --- *@
+                                    <img src="@(u.AvatarUrl ?? "https://via.placeholder.com/100")" class="rounded-circle" style="width: 40px; height: 40px; object-fit: cover; border: 1px solid rgba(255,255,255,0.1);">
+                                    <span class="fw-bold text-white">@u.FullName</span>
+                                </td>
+                                <td>
+                                    <div class="text-white-50 small">@u.Email</div>
+                                    <div class="text-white-50 small" style="font-size: 0.7rem;">@u.PhoneNumber</div>
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(u.Role) && (u.Role.Contains("Admin") || u.Role.Contains("Quản trị")))
+                                    {
+                                        <span class="badge rounded-pill" style="background: rgba(220, 53, 69, 0.1); color: #dc3545; border: 1px solid rgba(220, 53, 69, 0.2);">Quản trị</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge rounded-pill" style="background: rgba(13, 202, 240, 0.1); color: #0dcaf0; border: 1px solid rgba(13, 202, 240, 0.2);">Khách hàng</span>
+                                    }
+                                </td>
+                                <td class="text-end pe-3">
+                                    @if (string.IsNullOrEmpty(u.Role) || (!u.Role.Contains("Admin") && !u.Role.Contains("Quản trị")))
+                                    {
+                                        <form asp-controller="Admin" asp-action="DeleteUser" method="post" class="m-0">
+                                            <input type="hidden" name="userId" value="@u.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3 py-1" onclick="return confirm('Bạn có chắc chắn muốn xóa vĩnh viễn tài khoản @u.Email này không?');">
+                                                <i class="fas fa-trash-alt me-1"></i> Xóa TK
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-white-50 small pe-3">Bất tử 👑</span>
+                                    }
+                                </td>
+                            </tr>
+                            stt++;
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-white-50">Không có dữ liệu người dùng.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@* --- SCRIPT BIỂU ĐỒ --- *@
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+    const ctx = document.getElementById('revenueChart');
+    if (ctx) {
+    new Chart(ctx, {
+    type: 'line',
+    data: {
+    labels: ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'],
+    datasets: [{
+    label: 'Doanh thu (VNĐ)',
+    data: @Html.Raw(Json.Serialize(Model.MonthlyRevenue ?? new List<decimal> { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 })),
+    borderColor: '#9f7aea',
+    backgroundColor: 'rgba(159, 122, 234, 0.15)',
+    borderWidth: 3,
+    pointBackgroundColor: '#fff',
+    pointBorderColor: '#9f7aea',
+    pointBorderWidth: 2,
+    pointRadius: 4,
+    pointHoverRadius: 6,
+    fill: true,
+    tension: 0.4
+    }]
+    },
+    options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+    legend: { display: false },
+    tooltip: {
+    backgroundColor: 'rgba(0,0,0,0.8)',
+    titleColor: '#fff',
+    bodyColor: '#9f7aea',
+    padding: 12,
+    displayColors: false,
+    callbacks: {
+    label: function(context) {
+    let value = context.raw || 0;
+    return value.toLocaleString('vi-VN') + ' ₫';
+    }
+    }
+    }
+    },
+    scales: {
+    x: {
+    grid: { color: 'rgba(255, 255, 255, 0.05)' },
+    ticks: { color: '#848d9a' }
+    },
+    y: {
+    grid: { color: 'rgba(255, 255, 255, 0.05)' },
+    ticks: {
+    color: '#848d9a',
+    callback: function(value) { return value.toLocaleString('vi-VN'); }
+    }
+    }
+    }
+    }
+    });
+    }
+    });
+</script>
+
+<style>
+    .custom-search:focus {
+    border-color: rgba(255,255,255,0.2) !important;
+    box-shadow: none !important;
+    }
+</style>

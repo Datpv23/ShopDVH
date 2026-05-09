@@ -1,0 +1,523 @@
+﻿@model IEnumerable<ShopDVH.Models.VideoShort>
+@{
+    ViewData["Title"] = "ShopDVH Shorts";
+    Layout = "_Layout"; 
+    var likedVideoIds = ViewBag.LikedVideoIds as List<int> ?? new List<int>();
+    var products = ViewBag.Products as List<ShopDVH.Models.Product> ?? new List<ShopDVH.Models.Product>();
+    var userFullNames = ViewBag.UserFullNames as Dictionary<string, string>;
+}
+
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+
+<style>
+    /* --- CSS CHO SELECT2 DARK THEME --- */
+    .select2-container--default .select2-selection--single {
+        background-color: rgba(255,255,255,0.05);
+        border: 1px solid rgba(255,255,255,0.1);
+        border-radius: 10px;
+        height: 40px; 
+    }
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        color: white;
+        line-height: 38px;
+        padding-left: 12px;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 38px;
+    }
+    .select2-dropdown {
+        background-color: #222;
+        border: 1px solid rgba(255,255,255,0.1);
+        color: white;
+    }
+    .select2-search--dropdown .select2-search__field {
+        background-color: #333;
+        color: white;
+        border: 1px solid #555;
+        border-radius: 5px;
+    }
+    .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable {
+        background-color: #7c5cff;
+        color: white;
+    }
+    .select2-container--default .select2-results__option--selected {
+        background-color: rgba(255,255,255,0.1);
+    }
+
+    /* 1. Tối ưu khung chứa tràn viền */
+    body {
+        overflow: hidden; 
+    }
+
+    .shorts-wrapper {
+        height: calc(100vh - 70px);
+        background-color: #000;
+        margin: -20px -15px -50px -15px; 
+        position: relative;
+    }
+
+    .shorts-container {
+        height: 100%;
+        overflow-y: scroll;
+        scroll-snap-type: y mandatory;
+        scrollbar-width: none; 
+    }
+
+    .shorts-container::-webkit-scrollbar {
+        display: none; 
+    }
+
+    .short-item {
+        height: 100%;
+        width: 100%;
+        scroll-snap-align: start;
+        position: relative;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: #000;
+    }
+
+    /* 2. Style Video chuẩn TikTok */
+    .v-short {
+        height: 100%;
+        width: 100%;
+        max-width: 500px; 
+        object-fit: cover;
+        box-shadow: 0 0 20px rgba(0,0,0,0.8);
+    }
+
+    /* 3. Nút Nổi Lơ Lửng (Phải) */
+    .shorts-sidebar {
+        position: absolute;
+        right: calc(50% - 240px); 
+        bottom: 80px;
+        display: flex;
+        flex-direction: column;
+        gap: 25px;
+        z-index: 11;
+    }
+
+    /* Responsive cho Màn hình nhỏ (Điện thoại) */
+    @@media (max-width: 576px) {
+        .v-short {
+            max-width: 100%;
+        }
+        .shorts-sidebar {
+            right: 15px;
+        }
+        .short-overlay {
+            left: 15px !important;
+            right: 80px !important;
+        }
+    }
+
+    .action-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .btn-action {
+        background: rgba(255,255,255,0.15);
+        border: 1px solid rgba(255,255,255,0.2);
+        color: white;
+        width: 45px;
+        height: 45px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.3rem;
+        backdrop-filter: blur(8px);
+        transition: 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        cursor: pointer;
+        margin-bottom: 5px;
+    }
+
+    .btn-action:hover {
+        background: rgba(255,255,255,0.25);
+        transform: scale(1.1);
+    }
+
+    .btn-action:active {
+        transform: scale(0.9);
+    }
+
+    .like-count, .comment-count {
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+    }
+
+    /* 4. Overlay thông tin (Trái - Dưới) */
+    .short-overlay {
+        position: absolute;
+        bottom: 40px;
+        left: calc(50% - 240px);
+        right: calc(50% - 180px);
+        z-index: 10;
+        color: white;
+        text-shadow: 1px 1px 4px rgba(0,0,0,0.8);
+    }
+
+    /* Card Sản phẩm nhỏ gọn */
+    .product-mini-card {
+        background: rgba(0,0,0,0.5);
+        backdrop-filter: blur(12px);
+        padding: 8px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        border: 1px solid rgba(255,255,255,0.15);
+        max-width: 320px;
+        margin-top: 15px;
+        transition: 0.3s;
+    }
+
+    .product-mini-card:hover {
+        background: rgba(0,0,0,0.7);
+        border-color: var(--color-primary);
+    }
+
+    .btn-post-video {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        z-index: 100;
+        border-radius: 20px;
+        padding: 8px 20px;
+        font-weight: 600;
+        background: linear-gradient(45deg, #7c5cff, #00d2ff);
+        border: none;
+        color: #fff;
+    }
+
+    .btn-delete-short {
+        position: absolute;
+        top: 20px;
+        left: calc(50% - 240px);
+        z-index: 12;
+        background: rgba(255,0,0,0.5);
+        backdrop-filter: blur(5px);
+        color: white;
+        border: 1px solid rgba(255,255,255,0.2);
+        padding: 6px 15px;
+        border-radius: 20px;
+        cursor: pointer;
+        font-size: 0.85rem;
+    }
+
+    /* Style Comment */
+    .comment-item { border-bottom: 1px solid rgba(255,255,255,0.1); padding: 12px 0; }
+    .comment-user { font-weight: 700; color: var(--color-accent); font-size: 0.9rem; }
+    .comment-text { margin-top: 5px; color: #ddd; font-size: 0.95rem; }
+    .comment-time { font-size: 0.75rem; color: #888; font-weight: 400; }
+    .is-loading { opacity: 0.5; pointer-events: none; }
+</style>
+
+<div class="shorts-wrapper">
+    <button class="btn btn-post-video shadow-lg" data-bs-toggle="modal" data-bs-target="#uploadModal">
+        <i class="fas fa-video me-1"></i> Tải lên
+    </button>
+
+    <div class="shorts-container" id="shortsContainer">
+        @foreach (var item in Model) {
+            <div class="short-item">
+                <video class="v-short" loop playsinline>
+                    <source src="@item.VideoUrl" type="video/mp4">
+                </video>
+
+                @if (User.Identity.IsAuthenticated && (item.UserName == User.Identity.Name || User.IsInRole("Admin"))) {
+    <button class="btn-delete-short" onclick="deleteShort(@item.Id, this)">
+        <i class="fas fa-trash-alt me-1"></i> Gỡ Video
+    </button>
+}
+
+
+                <div class="shorts-sidebar">
+                    <div class="action-item">
+                        <button class="btn-action btn-like @(likedVideoIds.Contains(item.Id) ? "active" : "")"
+                                data-id="@item.Id">
+                            <i class="fas fa-heart" style="color: @(likedVideoIds.Contains(item.Id) ? "#ff2d55" : "white")"></i>
+                        </button>
+                        <span class="like-count text-white">@item.Likes</span>
+                    </div>
+                    <div class="action-item">
+                        <button class="btn-action btn-comment" data-id="@item.Id">
+                            <i class="fas fa-comment-dots"></i>
+                        </button>
+                        <span class="comment-count text-white">@(item.Comments?.Count ?? 0)</span>
+                    </div>
+                    <div class="action-item">
+                        <button class="btn-action">
+                            <i class="fas fa-share"></i>
+                        </button>
+                        <span class="comment-count text-white">Chia sẻ</span>
+                    </div>
+                </div>
+
+                <div class="short-overlay">
+                    @* --- XỬ LÝ FULLNAME Ở ĐÂY --- *@
+                    @{
+                        string displayName = item.UserName; 
+                        if (userFullNames != null && userFullNames.TryGetValue(item.UserName, out var fName) && !string.IsNullOrEmpty(fName))
+                        {
+                            displayName = fName;
+                        }
+                    }
+
+                    @* TÊN: Đổi từ h3 thành div, chỉnh size 1.1rem vừa vặn, in đậm *@
+                    <div class="fw-bold text-white mb-1" style="font-size: 1.1rem; text-shadow: 1px 1px 3px rgba(0,0,0,0.8);">
+                        @displayName
+                    </div>
+                    
+                    @* TIÊU ĐỀ: Nhỏ hơn 1 chút (0.95rem), mỏng hơn *@
+                    <div class="text-white mb-3" style="font-size: 0.95rem; text-shadow: 1px 1px 3px rgba(0,0,0,0.8); line-height: 1.4;">
+                        @item.Title
+                    </div>
+                    
+                    @if (item.Product != null) {
+    @* BÍ KÍP: Chuyển về Home/Index và nhét Tên sản phẩm vào biến searchString *@
+    <a href="/Home/Index?searchString=@item.Product.Name" class="product-mini-card text-decoration-none" onclick="event.stopPropagation();">
+        
+        <img src="@item.Product.ImageUrl" style="width: 55px; height: 55px; object-fit: cover; border-radius: 8px;" class="me-2">
+        <div class="flex-grow-1 overflow-hidden">
+            <div class="small fw-bold text-truncate text-white">@item.Product.Name</div>
+            <div class="text-warning fw-bold" style="font-size: 0.9rem;">@item.Product.Price.ToString("N0")₫</div>
+        </div>
+        <button class="btn btn-sm text-white ms-2" style="background: var(--color-primary); border-radius: 8px; font-weight: 600;">Mua</button>
+        
+    </a>
+}
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="modal fade" id="uploadModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark text-white" style="border-radius: 20px; border: 1px solid rgba(255,255,255,0.1);">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold"><i class="fas fa-cloud-upload-alt me-2 text-primary"></i>Đăng Video Shorts</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form asp-action="Create" asp-controller="Shorts" method="post" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label class="form-label text-secondary small fw-bold">Tiêu đề (Mô tả video)</label>
+                        <input type="text" name="title" class="form-control" style="background: rgba(255,255,255,0.05); color: white; border: 1px solid rgba(255,255,255,0.1); border-radius: 10px;" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-secondary small fw-bold">Gắn link Sản phẩm</label>
+                        
+                        @* --- ĐÃ THAY ĐỔI: Sử dụng thẻ Select tối ưu cho Select2 --- *@
+                        <select name="productId" id="productSearch" class="form-select w-100">
+                            <option value="">-- Gõ tên để tìm sản phẩm --</option>
+                            @foreach (var p in products) {
+                                <option value="@p.Id">@p.Name</option>
+                            }
+                        </select>
+                        
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label text-secondary small fw-bold">Chọn File (MP4)</label>
+                        <input type="file" name="videoFile" class="form-control" style="background: rgba(255,255,255,0.05); color: white; border: 1px solid rgba(255,255,255,0.1); border-radius: 10px;" accept="video/mp4" required>
+                    </div>
+                    <button type="submit" class="btn w-100 fw-bold py-2" style="background: linear-gradient(45deg, #7c5cff, #00d2ff); color: white; border-radius: 10px;">Bắt đầu Đăng</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="offcanvas offcanvas-bottom bg-dark text-white shadow-lg" tabindex="-1" id="commentOffcanvas"
+     style="height: 65vh; border-top-left-radius: 25px; border-top-right-radius: 25px; border-top: 1px solid rgba(255,255,255,0.1);">
+    <div class="offcanvas-header border-bottom border-secondary pb-2 pt-3">
+        <h5 class="offcanvas-title fw-bold" style="font-size: 1.1rem;">Bình luận (<span id="commentCount">0</span>)</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body" id="commentList" style="background: rgba(0,0,0,0.3);"></div>
+    <div class="p-3 border-top border-secondary d-flex bg-dark align-items-center">
+        <input type="hidden" id="currentVideoId" />
+        <input type="text" id="txtComment" class="form-control me-2 py-2"
+               placeholder="Thêm bình luận..." style="background: rgba(255,255,255,0.05); color: white; border: 1px solid rgba(255,255,255,0.1); border-radius: 20px;">
+        <button class="btn btn-primary rounded-circle" id="btnSendComment" style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: var(--color-primary); border: none;">
+            <i class="fas fa-paper-plane"></i>
+        </button>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+    <script>
+    (function () {
+        let isLiking      = false;
+        let isCommenting  = false;
+        let isLoadingCmts = false;   
+
+        // --- KHỞI TẠO TÌM KIẾM SẢN PHẨM (SELECT2) ---
+        $(document).ready(function() {
+            $('#productSearch').select2({
+                dropdownParent: $('#uploadModal'),
+                placeholder: "-- Gõ tên để tìm sản phẩm --",
+                width: '100%',
+                language: {
+                    noResults: function() {
+                        return "Không tìm thấy sản phẩm nào";
+                    }
+                }
+            });
+        });
+
+        // 1. XÓA VIDEO
+        window.deleteShort = function (id, btn) {
+            if (!confirm('Xóa video này nhé?')) return;
+            fetch('/Shorts/DeleteVideo', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: 'id=' + id
+            })
+            .then(r => r.json())
+            .then(res => {
+                if (res.success) btn.closest('.short-item').remove();
+            });
+        };
+
+        // 2. VIDEO OBSERVER
+        const obs = new IntersectionObserver(entries => {
+            entries.forEach(e => {
+                const v = e.target.querySelector('video');
+                if (!v) return;
+                if (e.isIntersecting) v.play().catch(() => {});
+                else v.pause();
+            });
+        }, { threshold: 0.7 });
+
+        document.querySelectorAll('.short-item').forEach(item => obs.observe(item));
+
+        // 3. LIKE
+        document.querySelectorAll('.btn-like').forEach(function (btn) {
+            btn.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (isLiking) return;
+
+                const id = btn.dataset.id;
+                isLiking = true;
+                btn.classList.add('is-loading');
+
+                fetch('/Shorts/ToggleLike', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: 'id=' + id
+                })
+                .then(r => r.json())
+                .then(res => {
+                    if (res.success) {
+                        btn.closest('.action-item').querySelector('.like-count').textContent = res.newLikes;
+                        btn.querySelector('i').style.color = res.liked ? '#ff2d55' : 'white';
+                    } else if (res.message === 'PleaseLogin') {
+                        alert('Bạn cần đăng nhập để thả tim!');
+                    }
+                })
+                .finally(() => {
+                    setTimeout(() => {
+                        isLiking = false;
+                        btn.classList.remove('is-loading');
+                    }, 300);
+                });
+            });
+        });
+
+        // 4. MỞ BÌNH LUẬN
+        document.querySelectorAll('.btn-comment').forEach(function (btn) {
+            btn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                const id = btn.dataset.id;
+                document.getElementById('currentVideoId').value = id;
+                bootstrap.Offcanvas.getOrCreateInstance(
+                    document.getElementById('commentOffcanvas')
+                ).show();
+                loadComments(id);
+            });
+        });
+
+        // loadComments
+        function loadComments(videoId) {
+            if (isLoadingCmts) return;
+            isLoadingCmts = true;
+
+            const list = document.getElementById('commentList');
+            list.innerHTML = '<div class="d-flex justify-content-center mt-4"><div class="spinner-border text-primary" role="status"></div></div>';
+
+            fetch('/Shorts/GetComments?videoId=' + videoId)
+                .then(r => r.json())
+                .then(data => {
+                    list.innerHTML = data.length
+                        ? data.map(c => `
+                            <div class="comment-item">
+                                <div class="comment-user">${c.userName}
+                                    <span class="comment-time"> - ${c.date}</span>
+                                </div>
+                                <div class="comment-text">${c.content}</div>
+                            </div>`).join('')
+                        : '<p class="text-secondary text-center mt-3">Hãy là người đầu tiên bình luận.</p>';
+
+                    document.getElementById('commentCount').textContent = data.length;
+
+                    const sidebar = document.querySelector('.btn-comment[data-id="' + videoId + '"]');
+                    if (sidebar) {
+                        sidebar.closest('.action-item').querySelector('.comment-count').textContent = data.length;
+                    }
+                })
+                .finally(() => {
+                    isLoadingCmts = false;
+                });
+        }
+
+        // 5. GỬI BÌNH LUẬN
+        const btnSend   = document.getElementById('btnSendComment');
+        const txtCmt    = document.getElementById('txtComment');
+
+        function sendComment() {
+            const id      = document.getElementById('currentVideoId').value;
+            const content = txtCmt.value.trim();
+            if (!content || isCommenting) return;
+
+            isCommenting = true;
+            btnSend.disabled = true;
+            btnSend.classList.add('is-loading');
+
+            fetch('/Shorts/PostComment', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: 'videoId=' + id + '&content=' + encodeURIComponent(content)
+            })
+            .then(r => r.json())
+            .then(res => {
+                if (res.success) {
+                    txtCmt.value = '';
+                    loadComments(id);
+                }
+            })
+            .finally(() => {
+                isCommenting = false;
+                btnSend.disabled = false;
+                btnSend.classList.remove('is-loading');
+            });
+        }
+
+        btnSend.addEventListener('click', sendComment);
+        txtCmt.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                sendComment();
+            }
+        });
+
+    })();
+    </script>
+}

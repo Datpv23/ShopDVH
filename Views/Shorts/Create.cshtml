@@ -1,0 +1,26 @@
+﻿@{
+    ViewData["Title"] = "Thêm Video Shorts";
+}
+
+<div class="container mt-5" style="max-width: 600px;">
+    <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">Tải Video Shorts Lên Mây ☁️</h4>
+        </div>
+        <div class="card-body">
+            @if (ViewBag.Error != null)
+            {
+                <div class="alert alert-danger">@ViewBag.Error</div>
+            }
+
+            <form asp-action="Create" asp-controller="Shorts" method="post" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Chọn file Video (.mp4)</label>
+                    <input type="file" name="videoFile" class="form-control" accept="video/mp4,video/x-m4v,video/*" required />
+                </div>
+                
+                <button type="submit" class="btn btn-primary w-100">Bơm Video Lên Cloudinary 🚀</button>
+            </form>
+        </div>
+    </div>
+</div>

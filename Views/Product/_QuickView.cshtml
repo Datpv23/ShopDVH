@@ -1,0 +1,40 @@
+﻿@model ShopDVH.Models.Product
+
+<div class="row">
+    @* Ảnh sản phẩm bên trái *@
+    <div class="col-md-5 text-center mb-3 mb-md-0">
+        <img src="@Model.ImageUrl" class="img-fluid rounded-4 shadow-sm" style="max-height: 300px; object-fit: contain; background: #fff; padding: 10px;" />
+    </div>
+
+    @* Thông tin bên phải *@
+    <div class="col-md-7 d-flex flex-column">
+        <h4 class="fw-bold text-white mb-2">@Model.Name</h4>
+        
+        <div class="mb-3">
+            @if (Model.DiscountPercent > 0)
+            {
+                <span class="fs-3 fw-bold text-danger me-2">@Model.FinalPrice.ToString("#,##0")₫</span>
+                <del class="text-secondary fs-6">@Model.Price.ToString("#,##0")₫</del>
+                <span class="badge bg-danger ms-2 rounded-pill">Giảm @Model.DiscountPercent%</span>
+            }
+            else
+            {
+                <span class="fs-3 fw-bold text-primary">@Model.Price.ToString("#,##0")₫</span>
+            }
+        </div>
+
+        <div class="bg-dark p-3 rounded-3 mb-3 border border-secondary" style="font-size: 0.95rem;">
+            <p class="mb-1 text-info"><i class="fas fa-box me-2"></i>Danh mục: <span class="text-white">@(Model.Category?.Name ?? "Chưa phân loại")</span></p>
+            <p class="mb-0 text-info"><i class="fas fa-warehouse me-2"></i>Còn lại: <span class="text-white">@Model.StockQuantity sản phẩm</span></p>
+        </div>
+
+        <p class="text-light opacity-75 flex-grow-1" style="font-size: 0.9rem; line-height: 1.6;">
+            @(string.IsNullOrEmpty(Model.Description) ? "Đang cập nhật mô tả cho sản phẩm này..." : Model.Description)
+        </p>
+
+        @* Nút Thêm vào giỏ gọi luôn class btn-add-cart sẵn có của Đạt *@
+        <button class="btn btn-primary-custom w-100 py-3 mt-3 rounded-pill fw-bold btn-add-cart" data-id="@Model.Id">
+            <i class="fas fa-cart-plus me-2"></i> THÊM VÀO GIỎ HÀNG
+        </button>
+    </div>
+</div>

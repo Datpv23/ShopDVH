@@ -1,0 +1,392 @@
+﻿@model IEnumerable<ShopDVH.Models.Product>
+
+@{
+    ViewData["Title"] = "Trang chủ";
+}
+@{
+    var banners = ViewBag.Banners as List<ShopDVH.Models.Banner>;
+    // THÊM: Nhận dữ liệu từ Controller
+    var categories = ViewBag.Categories as List<ShopDVH.Models.Category>;
+    var currentSort = ViewBag.CurrentSort as string;
+    var currentCat = ViewBag.CurrentCategory as int?;
+}
+
+<style>
+    /* --- 1. CSS BANNER (GIỮ NGUYÊN CỦA ĐẠT) --- */
+    .hero-container {
+        position: relative;
+        width: 100%; 
+        aspect-ratio: 1920 / 650; 
+        border-radius: 30px;
+        overflow: hidden;
+        background: #000;
+    }
+
+    .hero-overlay {
+        position: absolute;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background: linear-gradient(90deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.2) 60%, transparent 100%);
+        z-index: 10;
+        padding: 80px 60px;
+        display: flex; flex-direction: column; justify-content: center;
+        pointer-events: none;
+    }
+
+    .hero-overlay a, .hero-overlay button { pointer-events: auto; }
+
+    .hero-slider { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
+
+    .hero-slider img { width: 100%; height: 100%; object-fit: cover; object-position: center center; }
+
+    .admin-banner-wrapper { position: absolute; top: 20px; right: 20px; z-index: 9999; pointer-events: auto !important; }
+
+    .hero-title { font-size: 3.5rem; font-weight: 800; color: #fff; text-shadow: 2px 2px 10px rgba(0,0,0,0.5); }
+
+    /* --- 2. CSS CARD SẢN PHẨM (GIỮ NGUYÊN CỦA ĐẠT) --- */
+    .product-card {
+        background: rgba(255, 255, 255, 0.03) !important;
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        transition: all 0.4s ease;
+        border-radius: 20px !important;
+        overflow: hidden;
+    }
+
+    .product-card:hover { transform: translateY(-10px); box-shadow: 0 15px 30px rgba(124, 92, 255, 0.2) !important; }
+
+    .product-card .card-body { padding: 1.5rem !important; display: flex; flex-direction: column; }
+
+    .product-card .card-title {
+        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+        height: 3.2rem; line-height: 1.6rem; font-size: 1.15rem !important; font-weight: 700;
+        text-align: center; margin-bottom: 15px; color: #fff;
+    }
+
+    .price-stock-row { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 15px; }
+
+    .product-price { font-size: 1.25rem !important; color: var(--color-accent) !important; font-weight: 800; }
+
+    .stock-info { font-size: 0.85rem; color: var(--text-secondary); background: rgba(255, 255, 255, 0.1); padding: 2px 8px; border-radius: 6px; }
+
+    .admin-product-actions { position: absolute; top: 15px; right: 15px; z-index: 50; display: flex; gap: 8px; opacity: 0; transition: 0.3s; }
+
+    .product-card:hover .admin-product-actions { opacity: 1; }
+
+    .carousel-control-prev, .carousel-control-next { z-index: 20; pointer-events: auto; }
+
+    /* ==========================================
+       --- 3. CSS TÌM KIẾM, DANH MỤC & LỌC (CHỈ THÊM MỚI, KHÔNG SỬA CỦA ĐẠT) --- 
+       ========================================== */
+    .category-sidebar {
+        background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 20px; padding: 15px;
+        position: sticky; /* Kích hoạt tính năng hít */
+    top: 90px;        /* Khoảng cách từ đỉnh màn hình, Đạt chỉnh số này sao cho nó hít ngay dưới Header */
+    z-index: 100;     /* Đảm bảo nó nằm trên các tấm ảnh sản phẩm khi lướt qua */
+    max-height: calc(100vh - 110px); /* Nếu danh mục quá dài, nó sẽ cho phép cuộn trong chính nó */
+    overflow-y: auto;
+    }
+    
+    .cat-item {
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 12px 15px; color: #fff; text-decoration: none; font-weight: 600;
+        border-radius: 12px; transition: 0.3s; margin-bottom: 5px;
+    }
+    
+    .cat-item:hover, .cat-item.active { background: rgba(124, 92, 255, 0.2); color: var(--color-accent); }
+    .cat-item i.cat-icon { width: 25px; text-align: center; color: var(--color-primary); font-size: 1.1rem; }
+
+    .sort-bar {
+        background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 20px;
+        padding: 15px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 20px;
+        position: sticky;
+    top: 90px;        /* Cho nó hít lên sớm hơn sidebar một chút nếu muốn */
+    z-index: 101;     /* Nằm trên cả sản phẩm */
+    background: var(--bg-surface); /* QUAN TRỌNG: Phải có nền để khi sản phẩm lướt qua không bị lộ chữ chồng chéo */
+    margin-bottom: 25px;
+    backdrop-filter: blur(15px); /* Giữ hiệu ứng kính mờ đặc trưng của Đạt */
+    }
+
+    .btn-sort {
+        border-radius: 20px; padding: 8px 18px; font-size: 0.9rem; font-weight: 600;
+        background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);
+        color: #fff; transition: 0.3s; text-decoration: none;
+    }
+
+    .btn-sort:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+    .btn-sort.active { background: rgba(124, 92, 255, 0.2); border-color: var(--color-primary); color: var(--color-accent); }
+
+    /* --- ĐÃ SỬA: Tem giảm giá ôm sát góc thẻ --- */
+    .discount-badge {
+        position: absolute; 
+        top: 0; 
+        left: 0; 
+        z-index: 10;
+        background-color: #d32f2f; /* Màu đỏ chuẩn thương mại điện tử */
+        color: #fff;
+        font-weight: 700; 
+        font-size: 0.85rem; 
+        padding: 6px 12px;
+        /* Bo góc trên cùng bên trái 20px cho khớp viền thẻ, góc dưới phải 15px cho mềm mại */
+        border-radius: 20px 0 15px 0; 
+    }
+
+    .price-original { font-size: 0.9rem; color: #a0a0a0; text-decoration: line-through; display: block; margin-bottom: -3px; }
+</style>
+
+@* --- 1. PHẦN BANNER SLIDER (Giữ nguyên gốc) --- *@
+<div class="row mb-5 mt-0">
+    <div class="col-md-12">
+        @if (User.IsInRole("Admin"))
+        {
+            <div class="mb-4 p-3 rounded-4 shadow-sm" style="background: rgba(124, 92, 255, 0.1); border: 1px dashed var(--color-primary);">
+                <form asp-controller="Product" asp-action="AddBanner" method="post" enctype="multipart/form-data" class="d-flex align-items-center gap-3">
+                    <span class="text-white small fw-bold">Thêm Banner:</span>
+                    <input type="file" name="bannerFile" class="form-control form-control-sm bg-dark text-white border-secondary w-25" required />
+                    <button type="submit" class="btn btn-sm btn-primary-custom px-4 rounded-pill">Tải lên</button>
+                </form>
+            </div>
+        }
+
+        <div class="hero-container shadow-lg">
+            <div class="hero-overlay">
+                <h1 class="hero-title">Khám phá xu hướng <span style="color: var(--color-accent);">2026</span></h1>
+                <p class="hero-subtitle text-white opacity-75">Mua sắm kết hợp giải trí đỉnh cao.</p>
+                <div>
+                    <a asp-controller="Shorts" asp-action="Index" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-lg" style="background: linear-gradient(135deg, #9f7aea, #7c4dff); border: none;">
+    <i class="fas fa-play me-2"></i> Xem Shorts ngay
+</a>
+                </div>
+            </div>
+
+            @if (User.IsInRole("Admin") && banners != null && banners.Any())
+            {
+                <div class="admin-banner-wrapper">
+                    <form asp-controller="Product" asp-action="DeleteBanner" method="post" id="deleteBannerForm">
+                        <input type="hidden" name="id" id="currentBannerId" value="@banners[0].Id" />
+                        <button type="submit" class="btn btn-danger btn-sm rounded-circle shadow-lg border-2 border-white"
+                                onclick="return confirm('Xác nhận xóa banner này?')">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </form>
+                </div>
+            }
+
+            <div id="bannerCarousel" class="carousel slide carousel-fade hero-slider" data-bs-ride="carousel" data-bs-interval="5000">
+                <div class="carousel-inner h-100">
+                    @if (banners != null && banners.Any())
+                    {
+                        for (int i = 0; i < banners.Count; i++)
+                        {
+                            <div class="carousel-item h-100 @(i == 0 ? "active" : "")" data-banner-id="@banners[i].Id">
+                                <img src="@banners[i].ImageUrl" class="d-block w-100 h-100" alt="Banner @(i + 1)">
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="carousel-item active h-100" style="background: #1a1625;"></div>
+                    }
+                </div>
+
+                <button class="carousel-control-prev" type="button" data-bs-target="#bannerCarousel" data-bs-slide="prev">
+                    <span class="carousel-control-prev-icon"></span>
+                </button>
+                <button class="carousel-control-next" type="button" data-bs-target="#bannerCarousel" data-bs-slide="next">
+                    <span class="carousel-control-next-icon"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* --- BẮT ĐẦU CHIA LAYOUT 2 CỘT TẠI ĐÂY --- *@
+<div class="row">
+    
+    @* --- CỘT TRÁI: SIDEBAR DANH MỤC --- *@
+    <div class="col-lg-3 col-md-4 mb-4">
+        <div class="category-sidebar">
+            <h6 class="fw-bold mb-3 ms-2 text-white"><i class="fas fa-bars me-2" style="color: var(--color-primary);"></i> Danh mục</h6>
+            
+            <a href="?categoryId=&sortOrder=@currentSort" class="cat-item @(currentCat == null ? "active" : "")">
+                <div><i class="fas fa-layer-group cat-icon"></i> Tất cả sản phẩm</div>
+                <i class="fas fa-chevron-right small text-muted"></i>
+            </a>
+
+            @if (categories != null) {
+                @foreach (var cat in categories) {
+                    <a href="?categoryId=@cat.Id&sortOrder=@currentSort" class="cat-item @(currentCat == cat.Id ? "active" : "")">
+                        <div>
+                            <i class="@(string.IsNullOrEmpty(cat.IconClass) ? "fas fa-box" : cat.IconClass) cat-icon"></i> 
+                            @cat.Name
+                        </div>
+                        <i class="fas fa-chevron-right small text-muted"></i>
+                    </a>
+                }
+            }
+        </div>
+    </div>
+
+    @* --- CỘT PHẢI: TÌM KIẾM, SẮP XẾP & SẢN PHẨM --- *@
+    <div class="col-lg-9 col-md-8">
+        @* THANH SẮP XẾP MỚI THÊM *@
+        <div class="sort-bar d-flex justify-content-between">
+            <h6 class="fw-bold text-white mb-0 mt-1">Sắp xếp:</h6>
+            <div class="d-flex gap-2 flex-wrap">
+                <a href="?categoryId=@currentCat&sortOrder=" class="btn-sort @(string.IsNullOrEmpty(currentSort) ? "active" : "")">
+                    <i class="far fa-star"></i> Phổ biến
+                </a>
+                <a href="?categoryId=@currentCat&sortOrder=hot_sale" class="btn-sort @(currentSort == "hot_sale" ? "active" : "")">
+                    <i class="fas fa-fire text-danger"></i> Khuyến mãi HOT
+                </a>
+                <a href="?categoryId=@currentCat&sortOrder=price_asc" class="btn-sort @(currentSort == "price_asc" ? "active" : "")">
+                    <i class="fas fa-sort-amount-up"></i> Giá Thấp - Cao
+                </a>
+                <a href="?categoryId=@currentCat&sortOrder=price_desc" class="btn-sort @(currentSort == "price_desc" ? "active" : "")">
+                    <i class="fas fa-sort-amount-down"></i> Giá Cao - Thấp
+                </a>
+            </div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mb-3 px-2">
+            <h3 class="fw-bold mb-0" style="border-left: 5px solid var(--color-primary); padding-left: 15px; color: #fff;">Dành riêng cho bạn</h3>
+        </div>
+
+        @* LƯỚI SẢN PHẨM (BỌC TRONG COL ROW-COLS) *@
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4 mb-5">
+            @if (Model != null && Model.Any())
+            {
+                @foreach (var item in Model)
+                {
+                    <div class="col">
+                        <div class="product-card h-100 position-relative card-quickview" data-id="@item.Id" style="cursor: pointer;">
+                            
+                            @* THÊM: TEM GIẢM GIÁ *@
+                            @if (item.DiscountPercent > 0)
+                            {
+                                <div class="discount-badge">Giảm @item.DiscountPercent%</div>
+                            }
+
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <div class="admin-product-actions">
+                                    <a asp-controller="Product" asp-action="Edit" asp-route-id="@item.Id" class="btn btn-warning btn-sm rounded-circle shadow"><i class="fas fa-pen"></i></a>
+                                    <button type="button" class="btn btn-danger btn-sm rounded-circle shadow btn-delete-modal" data-id="@item.Id" data-name="@item.Name"><i class="fas fa-trash"></i></button>
+                                </div>
+                            }
+
+                            <img src="@item.ImageUrl" class="card-img-top" style="height: 200px; object-fit: cover;">
+
+                            <div class="card-body">
+                                <h6 class="card-title">@item.Name</h6>
+
+                                @* SỬA: HIỂN THỊ GIÁ GỐC VÀ GIÁ SAU GIẢM *@
+                                <div class="price-stock-row mt-auto align-items-end">
+                                    <div class="product-price d-flex flex-column">
+                                        @if (item.DiscountPercent > 0)
+                                        {
+                                            <del class="price-original">@item.Price.ToString("#,##0")₫</del>
+                                            <span style="color: #ff416c;"><i class="fas fa-tag me-1" style="font-size: 0.9rem;"></i>@item.FinalPrice.ToString("#,##0")₫</span>
+                                        }
+                                        else
+                                        {
+                                            <span><i class="fas fa-tag me-1" style="font-size: 0.9rem;"></i>@item.Price.ToString("#,##0")₫</span>
+                                        }
+                                    </div>
+                                    <div class="stock-info mb-1">Kho: @item.StockQuantity</div>
+                                </div>
+
+                                <button class="btn btn-primary-custom w-100 mt-2 py-2 rounded-3 btn-add-cart shadow-sm" data-id="@item.Id">
+                                    <i class="fas fa-cart-plus me-2"></i>Thêm vào giỏ
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="col-12 text-center py-5">
+                    <h5 class="text-secondary"><i class="fas fa-box-open me-2"></i>Không tìm thấy sản phẩm nào!</h5>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@* --- MODAL XÓA SẢN PHẨM (GIỮ NGUYÊN) --- *@
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark text-white border-danger shadow-lg" style="border-radius: 20px;">
+            <div class="modal-header border-0">
+                <h5 class="modal-title text-danger fw-bold">Xác nhận xóa</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center py-4">
+                <p>Xóa vĩnh viễn sản phẩm:</p>
+                <h4 id="productNameLabel" class="text-info fw-bold"></h4>
+            </div>
+            <div class="modal-footer border-0 justify-content-center pb-4">
+                <form asp-controller="Product" asp-action="Delete" method="post">
+                    <input type="hidden" name="id" id="productIdInput" />
+                    <button type="submit" class="btn btn-danger px-4 fw-bold">Xóa ngay</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+@* --- MODAL XEM NHANH SẢN PHẨM --- *@
+<div class="modal fade" id="quickViewModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content text-white shadow-lg" style="background: rgba(30, 30, 40, 0.95); backdrop-filter: blur(15px); border: 1px solid rgba(124, 92, 255, 0.3); border-radius: 20px;">
+            <div class="modal-header border-0 pb-0">
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4" id="quickViewContent">
+                @* Dữ liệu từ file _QuickView.cshtml sẽ được AJAX đổ vào đây *@
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Xóa sản phẩm modal
+            $('.btn-delete-modal').on('click', function () {
+                const productId = $(this).data('id');
+                const productName = $(this).data('name');
+                $('#productIdInput').val(productId);
+                $('#productNameLabel').text(productName);
+                $('#deleteModal').modal('show');
+            });
+
+            // FIX NÚT XÓA BANNER:
+            $('#bannerCarousel').on('slid.bs.carousel', function (e) {
+                const bannerId = $(e.relatedTarget).data('banner-id');
+                if (bannerId) {
+                    $('#currentBannerId').val(bannerId);
+                }
+            });
+        });
+// Bấm vào THẺ sản phẩm -> Mở Quick View
+$('.card-quickview').on('click', function (e) {
+    // LỌC NGOẠI LỆ: Nếu người dùng bấm trúng thẻ <a> (Link) hoặc <button> (Thêm giỏ, Sửa, Xóa) 
+    // thì bỏ qua, KHÔNG mở Quick View để các nút kia tự hoạt động.
+    if ($(e.target).closest('button, a').length > 0) {
+        return; 
+    }
+
+    var productId = $(this).data('id');
+    
+    // Hiện modal loading
+    $('#quickViewModal').modal('show');
+    $('#quickViewContent').html('<div class="text-center py-5"><div class="spinner-border text-primary" role="status"></div><p class="mt-2 text-muted">Đang tải thông tin...</p></div>');
+
+    // Gọi AJAX
+    $.get('/Product/QuickView/' + productId, function (data) {
+        $('#quickViewContent').html(data);
+    });
+});
+    </script>
+}

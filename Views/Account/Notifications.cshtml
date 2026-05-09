@@ -1,0 +1,182 @@
+﻿@model IEnumerable<ShopDVH.Models.Notification>
+@{
+    ViewData["Title"] = "Thông báo - ShopDVH";
+    Layout = "_Layout";
+    // Lấy toàn bộ sản phẩm để map thông tin (Ảnh, Tên, Giá) từ ID
+    var allProducts = ViewBag.Products as List<ShopDVH.Models.Product> ?? new List<ShopDVH.Models.Product>();
+}
+
+<div class="container py-5 mt-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-11">
+
+            @* --- PHẦN 1: FORM ADMIN (CHỈ ADMIN THẤY) --- *@
+            @if (User.IsInRole("Admin"))
+            {
+                <div class="card p-4 mb-5 shadow-lg border-0" 
+                     style="background: var(--bg-surface); border: 1px solid var(--color-primary) !important; border-radius: 20px;">
+                    <div class="d-flex align-items-center mb-4">
+                        <div class="icon-box bg-primary bg-opacity-10 rounded-circle p-3 me-3">
+                            <i class="fas fa-bullhorn text-primary fs-4"></i>
+                        </div>
+                        <h5 class="text-white fw-bold mb-0">Phát thông báo & Gắn sản phẩm</h5>
+                    </div>
+
+                    <form asp-action="SendBroadcast" asp-controller="Account" method="post">
+                        <div class="row g-4">
+                            <div class="col-lg-7">
+                                <div class="mb-3">
+                                    <label class="small text-secondary mb-1 ms-2">Tiêu đề</label>
+                                    <input name="title" class="form-control bg-dark text-white border-secondary shadow-none" placeholder="Tiêu đề thông báo..." required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="small text-secondary mb-1 ms-2">Nội dung</label>
+                                    <textarea name="message" class="form-control bg-dark text-white border-secondary shadow-none" rows="5" placeholder="Nội dung gửi tới khách hàng..." required></textarea>
+                                </div>
+                            </div>
+
+                            <div class="col-lg-5">
+                                <label class="small text-secondary mb-1 ms-2">Chọn sản phẩm (Tối đa 5)</label>
+                                <div class="p-3 border border-secondary" style="border-radius: 12px; background: rgba(0,0,0,0.2);">
+                                    <input type="text" id="productSearch" class="form-control form-control-sm bg-dark text-white border-secondary mb-2" placeholder="🔍 Tìm nhanh...">
+                                    <div class="product-selection-list" style="max-height: 160px; overflow-y: auto;">
+                                        @foreach (var p in allProducts)
+                                        {
+                                            <div class="product-check-item d-flex align-items-center p-2 border-bottom border-secondary-subtle" data-name="@p.Name.ToLower()">
+                                                <input class="form-check-input me-2 mt-0" type="checkbox" name="selectedProductIds" value="@p.Id" id="p-@p.Id">
+                                                <label class="d-flex align-items-center w-100 mb-0" for="p-@p.Id" style="cursor:pointer;">
+                                                    <img src="@p.ImageUrl" class="rounded me-2" style="width: 30px; height: 30px; object-fit: cover;">
+                                                    <span class="text-white small text-truncate">@p.Name</span>
+                                                </label>
+                                            </div>
+                                        }
+                                    </div>
+                                    <div class="mt-2 small text-info" id="selectedCount">Đã chọn: 0</div>
+                                </div>
+                            </div>
+                            <div class="col-12 text-end">
+                                <button type="submit" class="btn btn-primary rounded-pill px-5 py-2 fw-bold shadow-lg">GỬI THÔNG BÁO</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            }
+
+            @* --- PHẦN 2: DANH SÁCH THÔNG BÁO --- *@
+            <div class="card p-4 shadow-lg border-0" style="background: var(--bg-surface); border-radius: 20px; border: 1px solid rgba(255,255,255,0.05);">
+                <h4 class="text-white fw-bold mb-4"><i class="fas fa-bell me-2 text-warning"></i> Trung tâm thông báo</h4>
+
+                @if (Model != null && Model.Any())
+                {
+                    <div class="notification-container">
+                        @foreach (var item in Model)
+                        {
+                            <div class="notif-item p-4 mb-3 position-relative" style="background: rgba(255,255,255,0.02); border-radius: 18px; border: 1px solid rgba(255,255,255,0.05);">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div>
+                                        <h6 class="fw-bold @(item.UserId == null ? "text-warning" : "text-primary") mb-0">
+                                            @if (item.UserId == null) { <i class="fas fa-bullhorn me-1"></i> }
+                                            @item.Title
+                                        </h6>
+                                    </div>
+
+                                    <div class="text-end d-flex flex-column align-items-end">
+                                        <div class="text-secondary mb-2" style="font-size: 0.7rem;">
+                                            <i class="far fa-clock me-1"></i> @item.CreatedAt.ToString("HH:mm dd/MM")
+                                        </div>
+
+                                        @if (User.IsInRole("Admin"))
+                                        {
+                                            <form asp-action="DeleteNotification" asp-controller="Account" method="post" onsubmit="return confirm('Đạt chắc chắn muốn xóa thông báo này chứ?')">
+                                                <input type="hidden" name="id" value="@item.Id" />
+                                                <button type="submit" class="btn btn-link text-danger p-0 shadow-none hover-scale" title="Xóa thông báo">
+                                                    <i class="fas fa-trash-alt fs-5"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+                                </div>
+
+                                @* Nội dung thông báo hiển thị tại đây - Đã xóa dòng trùng lặp ở trên *@
+                                <p class="text-white-50 mb-3 small" style="white-space: pre-line;">@item.Message</p>
+
+                                @* HIỂN THỊ SẢN PHẨM GẮN KÈM *@
+                                @if (!string.IsNullOrEmpty(item.Url))
+                                {
+                                    <div class="attached-products d-flex flex-wrap gap-2 pt-3 border-top border-secondary border-opacity-25">
+                                        @{
+                                            var ids = item.Url.Split(',');
+                                            foreach (var idStr in ids)
+                                            {
+                                                var product = allProducts.FirstOrDefault(p => p.Id.ToString() == idStr);
+                                                if (product != null)
+                                                {
+                                                    <a href="/Home/Index?searchString=@product.Name" class="product-mini-card d-flex align-items-center text-decoration-none p-2 rounded-3" 
+                                                       style="background: rgba(255,255,255,0.05); min-width: 180px; border: 1px solid rgba(255,255,255,0.1);">
+                                                        <img src="@product.ImageUrl" class="rounded me-2" style="width: 40px; height: 40px; object-fit: cover;">
+                                                        <div class="overflow-hidden">
+                                                            <div class="text-white small fw-bold text-truncate" style="max-width: 120px;">@product.Name</div>
+                                                            <div class="text-accent small fw-bold">@product.Price.ToString("N0")₫</div>
+                                                        </div>
+                                                    </a>
+                                                }
+                                            }
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-5 text-secondary">
+                        <i class="fas fa-bell-slash fa-3x mb-3 opacity-25"></i>
+                        <p>Hộp thư thông báo hiện đang trống.</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .notif-item { transition: all 0.3s ease; }
+    .notif-item:hover { background: rgba(255, 255, 255, 0.05) !important; border-color: var(--color-primary) !important; transform: translateY(-2px); }
+    .product-mini-card:hover { background: rgba(124, 92, 255, 0.1) !important; border-color: var(--color-primary) !important; }
+    .product-selection-list::-webkit-scrollbar { width: 4px; }
+    .product-selection-list::-webkit-scrollbar-thumb { background: var(--color-primary); border-radius: 10px; }
+    .product-check-item:hover { background: rgba(124, 92, 255, 0.1); }
+    .hover-scale { transition: transform 0.2s; }
+    .hover-scale:hover { transform: scale(1.2); color: #ff4d4d !important; }
+</style>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // 1. Logic Tìm kiếm sản phẩm
+            $('#productSearch').on('input', function () {
+                var searchVal = $(this).val().toLowerCase().trim();
+                $('.product-check-item').each(function () {
+                    var productName = $(this).find('label').text().toLowerCase();
+                    if (productName.indexOf(searchVal) > -1) {
+                        $(this).attr('style', 'display: flex !important');
+                    } else {
+                        $(this).attr('style', 'display: none !important');
+                    }
+                });
+            });
+
+            // 2. Logic đếm số lượng
+            $('.form-check-input').on('change', function () {
+                var selectedCount = $('.form-check-input:checked').length;
+                $('#selectedCount').text('Đã chọn: ' + selectedCount);
+                if (selectedCount > 5) {
+                    alert("Chọn tối đa 5 sản phẩm thôi nhé Đạt!");
+                    $(this).prop('checked', false);
+                    $('#selectedCount').text('Đã chọn: 5');
+                }
+            });
+        });
+    </script>
+}

@@ -1,0 +1,66 @@
+﻿@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Hồ sơ cá nhân";
+    ViewData["ActivePage"] = ManageNavPages.Index;
+}
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card bg-dark text-white p-4 shadow" style="border-radius: 15px;">
+            <h3 class="mb-4 text-primary">Thông tin cá nhân</h3>
+            <partial name="_StatusMessage" for="StatusMessage" />
+            
+            @* QUAN TRỌNG: Phải có enctype="multipart/form-data" *@
+            <form id="profile-form" method="post" enctype="multipart/form-data">
+                
+                @* KHU VỰC AVATAR *@
+                <div class="text-center mb-4">
+                    <div class="position-relative d-inline-block">
+                        <img src="@(string.IsNullOrEmpty(Model.AvatarUrl) ? "/images/default-avatar.png" : Model.AvatarUrl)"
+                             class="rounded-circle border border-primary p-1 shadow"
+                             style="width: 150px; height: 150px; object-fit: cover;" id="avatarPreview" />
+                    </div>
+                    <div class="mt-3">
+                        <label class="btn btn-outline-light btn-sm">
+                            <i class="fas fa-camera me-1"></i> Đổi ảnh đại diện
+                            <input type="file" name="AvatarFile" class="d-none" onchange="previewImage(this)" />
+                        </label>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label text-secondary">Tên đăng nhập (Username)</label>
+                    <input asp-for="Username" class="form-control bg-secondary text-white border-0" disabled />
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.FullName" class="form-label"></label>
+                    <input asp-for="Input.FullName" class="form-control bg-secondary text-white border-0" placeholder="Họ và tên của Đạt..." />
+                    <span asp-validation-for="Input.FullName" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.PhoneNumber" class="form-label"></label>
+                    <input asp-for="Input.PhoneNumber" class="form-control bg-secondary text-white border-0" />
+                    <span asp-validation-for="Input.PhoneNumber" class="text-danger"></span>
+                </div>
+
+                <button id="update-profile-button" type="submit" class="w-100 btn btn-primary mt-3">Lưu thay đổi</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Hàm preview ảnh ngay khi chọn file
+    function previewImage(input) {
+        if (input.files && input.files[0]) {
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('avatarPreview').src = e.target.result;
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+</script>

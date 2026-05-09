@@ -1,0 +1,80 @@
+﻿@model ShopDVH.Models.Product
+
+@{
+    ViewData["Title"] = "Chỉnh sửa sản phẩm";
+}
+
+<div class="container mt-5">
+    <div class="card bg-dark text-white shadow-lg p-4 border-0" style="border-radius: 15px;">
+        <h2 class="mb-4 text-warning">
+            <i class="fas fa-edit me-2"></i>Chỉnh sửa sản phẩm
+        </h2>
+
+        <form asp-action="Edit" method="post" enctype="multipart/form-data">
+            @* QUAN TRỌNG: Phải có Id và ImageUrl ẩn để không bị mất dữ liệu cũ *@
+            <input type="hidden" asp-for="Id" />
+            <input type="hidden" asp-for="ImageUrl" />
+
+            <div class="row">
+                @* Tên sản phẩm *@
+                <div class="col-md-6 mb-3">
+                    <label class="form-label fw-bold">Tên sản phẩm</label>
+                    <input asp-for="Name" class="form-control bg-secondary text-white border-0" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+
+                @* Danh mục *@
+                <div class="col-md-6 mb-3">
+                    <label class="form-label fw-bold">Danh mục sản phẩm</label>
+                    <select asp-for="CategoryId" class="form-select bg-secondary text-white border-0" asp-items="ViewBag.CategoryId">
+                    </select>
+                </div>
+
+                @* Giá sản phẩm *@
+                <div class="col-md-4 mb-3">
+                    <label class="form-label fw-bold">Giá gốc (VNĐ)</label>
+                    <input asp-for="Price" type="number" class="form-control bg-secondary text-white border-0" />
+                    <span asp-validation-for="Price" class="text-danger"></span>
+                </div>
+
+                @* THÊM: Phần trăm giảm giá *@
+                <div class="col-md-4 mb-3">
+                    <label class="form-label fw-bold text-warning">Giảm giá (%)</label>
+                    <div class="input-group">
+                        <input asp-for="DiscountPercent" type="number" class="form-control bg-secondary text-white border-0" min="0" max="100" placeholder="0 - 100" />
+                        <span class="input-group-text bg-danger text-white border-0 fw-bold">%</span>
+                    </div>
+                    <span asp-validation-for="DiscountPercent" class="text-danger"></span>
+                </div>
+
+                @* Số lượng kho *@
+                <div class="col-md-4 mb-3">
+                    <label class="form-label fw-bold">Số lượng trong kho</label>
+                    <input asp-for="StockQuantity" type="number" class="form-control bg-secondary text-white border-0" />
+                    <span asp-validation-for="StockQuantity" class="text-danger"></span>
+                </div>
+
+                @* Hình ảnh *@
+                <div class="col-md-12 mb-3 mt-2">
+                    <label class="form-label fw-bold d-block">Ảnh sản phẩm hiện tại</label>
+                    <img src="@Model.ImageUrl" class="img-thumbnail mb-2" style="height: 150px; background-color: #333; border: none; object-fit: cover;" />
+                    
+                    <label class="form-label fw-bold d-block text-info">Thay đổi ảnh mới (Để trống nếu giữ nguyên)</label>
+                    <input type="file" name="ImageFile" class="form-control bg-secondary text-white border-0" />
+                </div>
+
+                @* Mô tả *@
+                <div class="col-12 mb-4">
+                    <label class="form-label fw-bold">Mô tả sản phẩm</label>
+                    <textarea asp-for="Description" class="form-control bg-secondary text-white border-0" rows="4"></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-warning px-5 fw-bold">Cập nhật</button>
+                <a asp-action="Index" asp-controller="Home" class="btn btn-outline-light px-4">Hủy bỏ</a>
+            </div>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,137 @@
+﻿@model ShopDVH.ViewModels.DashboardViewModel
+@{
+    ViewData["Title"] = "Bảng điều khiển - ShopDVH";
+    Layout = "_Layout";
+}
+
+<div class="container py-5 mt-4 text-white">
+    <div class="row g-4">
+        @* --- CỘT TRÁI: THÔNG TIN CÁ NHÂN (Đã nâng cấp Premium Dark) --- *@
+        <div class="col-lg-3">
+            <div class="glass-card p-4 text-center h-100 d-flex flex-column">
+                
+                @* Avatar viền Glow Tím *@
+                <div class="position-relative d-inline-block mx-auto mb-3 mt-2">
+                    <div class="avatar-wrapper p-1 rounded-circle d-inline-block" style="background: linear-gradient(135deg, #9f7aea, #7c4dff);">
+                        <img src="@(Model.UserProfile?.AvatarUrl ?? "https://via.placeholder.com/100")" 
+                             onerror="this.src='https://ui-avatars.com/api/?name=@User.Identity.Name&background=random'" 
+                             class="rounded-circle" style="width: 105px; height: 105px; object-fit: cover; border: 3px solid #151921;">
+                    </div>
+                </div>
+                
+                <h5 class="fw-bold text-white mb-1 text-truncate px-2" title="@Model.UserProfile?.FullName">
+                    @Model.UserProfile?.FullName
+                </h5>
+                
+                @* Huy hiệu Role *@
+                <div class="mb-4 mt-2">
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <span class="badge rounded-pill px-3 py-1" style="background: rgba(220, 53, 69, 0.1); color: #dc3545; border: 1px solid rgba(220, 53, 69, 0.2);">
+                            <i class="fas fa-user-shield me-1"></i> Quản trị viên
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="badge rounded-pill px-3 py-1" style="background: rgba(13, 202, 240, 0.1); color: #0dcaf0; border: 1px solid rgba(13, 202, 240, 0.2);">
+                            <i class="fas fa-user me-1"></i> Khách hàng
+                        </span>
+                    }
+                </div>
+
+                @* Khung thông tin *@
+                <div class="text-start p-3 rounded-3 mb-4 flex-grow-1" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="fas fa-envelope text-white-50 me-3"></i>
+                        <span class="small text-white-50 text-truncate" title="@User.Identity.Name">@User.Identity.Name</span>
+                    </div>
+                    <div class="d-flex align-items-center mb-1">
+                        <i class="far fa-calendar-alt text-white-50 me-3"></i>
+                        <span class="small text-white-50">Tham gia: <strong class="text-white">2026</strong></span>
+                    </div>
+                </div>
+
+                <a asp-area="Identity" asp-page="/Account/Manage/Index" class="btn btn-outline-light w-100 rounded-pill py-2 border-opacity-25 hover-purple">
+                    <i class="fas fa-cog me-2"></i> Cài đặt tài khoản
+                </a>
+            </div>
+        </div>
+
+        @* --- CỘT PHẢI: NỘI DUNG CHI TIẾT --- *@
+        <div class="col-lg-9">
+            @if (User.IsInRole("Admin"))
+            {
+                <partial name="_AdminDashboard" model="Model" />
+            }
+            else
+            {
+                <partial name="_BuyerDashboard" model="Model" />
+            }
+        </div>
+    </div>
+</div>
+
+@* --- CSS DÙNG CHUNG CHO CẢ DASHBOARD VÀ CÁC PARTIAL VIEW --- *@
+<style>
+    .shop-primary-text { color: #9f7aea !important; }
+    .bg-primary-custom { background-color: #9f7aea !important; color: white; }
+    .border-primary-custom { border-color: #9f7aea !important; box-shadow: 0 0 10px rgba(159, 122, 234, 0.1); }
+    
+    .glass-card {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    }
+
+    .hover-purple:hover { background: rgba(159, 122, 234, 0.1) !important; border-color: #9f7aea !important; color: #9f7aea !important; }
+</style>
+
+@section Scripts {
+    <script>
+        async function getCurrentLocation() {
+            const btn = event.currentTarget;
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Đang xác định...';
+
+            navigator.geolocation.getCurrentPosition(async (pos) => {
+                try {
+                    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${pos.coords.latitude}&lon=${pos.coords.longitude}`);
+                    const data = await res.json();
+                    const a = data.address;
+
+                    // Điền vào 3 ô
+                    document.getElementById('city').value = a.city || a.state || a.town || "";
+                    document.getElementById('ward').value = a.quarter || a.neighbourhood || a.village || a.suburb || "";
+                    document.getElementById('street').value = (a.house_number ? a.house_number + " " : "") + (a.road || "");
+                    
+                    // Gán luôn vào ô ẩn để gửi lên server
+                    document.getElementById('fullAddress').value = data.display_name;
+                    
+                } catch (e) {
+                    alert("Lỗi lấy vị trí! Bạn hãy nhập tay nhé.");
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
+                }
+            }, () => {
+                alert("Hãy cho phép trình duyệt truy cập vị trí.");
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            });
+        }
+
+        // Đảm bảo gộp chuỗi trước khi nhấn Submit để tránh lỗi NULL
+        document.querySelector('#addressModal form').addEventListener('submit', function() {
+            const s = document.getElementById('street').value;
+            const w = document.getElementById('ward').value;
+            const c = document.getElementById('city').value;
+            
+            // Nếu khách nhập tay, ta gán giá trị gộp vào ô ẩn AddressDetail
+            if(document.getElementById('fullAddress').value === "") {
+                document.getElementById('fullAddress').value = `${s}, ${w}, ${c}`;
+            }
+        });
+    </script>
+}

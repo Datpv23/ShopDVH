@@ -1,0 +1,216 @@
+﻿@model IEnumerable<ShopDVH.Models.CartItem>
+@{
+    ViewData["Title"] = "Giỏ hàng của bạn";
+}
+
+<div class="container py-5 mt-4 text-white">
+    <div class="d-flex align-items-center mb-5">
+        <h2 class="fw-bold mb-0 d-flex align-items-center gap-2">
+            <i class="fas fa-shopping-cart shop-primary-text"></i> Giỏ hàng của bạn
+        </h2>
+        @if (Model != null && Model.Any())
+        {
+            <span class="badge rounded-pill ms-3 px-3 py-2" style="background: rgba(159, 122, 234, 0.1); border: 1px solid rgba(159, 122, 234, 0.3); color: #9f7aea;">
+                @Model.Sum(x => x.Quantity) sản phẩm
+            </span>
+        }
+    </div>
+
+    @if (Model != null && Model.Any())
+    {
+        <div class="row g-4">
+            @* CỘT TRÁI: DANH SÁCH SẢN PHẨM *@
+            <div class="col-lg-8">
+                <div class="glass-card p-4 h-100">
+                    <div class="table-responsive">
+                        <table class="table table-dark table-borderless align-middle mb-0 custom-table">
+                            <thead>
+                                <tr class="text-uppercase text-white-50 small" style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                                    <th class="pb-3 fw-normal" style="letter-spacing: 1px;">Sản phẩm</th>
+                                    <th class="pb-3 fw-normal" style="letter-spacing: 1px;">Đơn giá</th>
+                                    <th class="pb-3 text-center fw-normal" style="width: 140px; letter-spacing: 1px;">Số lượng</th>
+                                    <th class="pb-3 text-end fw-normal" style="letter-spacing: 1px;">Thành tiền</th>
+                                    <th class="pb-3"></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model)
+                                {
+                                    <tr class="cart-row">
+                                        <td class="py-3">
+                                            <div class="d-flex align-items-center">
+                                                <div class="product-img-wrapper me-3">
+                                                    <img src="@item.Product.ImageUrl" alt="@item.Product.Name" class="w-100 h-100" style="object-fit: cover;">
+                                                </div>
+                                                <div class="text-truncate fw-bold" style="max-width: 200px; font-size: 0.95rem;">
+                                                    @item.Product.Name
+                                                </div>
+                                            </div>
+                                        </td>
+                                        
+                                        <td>
+                                            @if (item.Product.DiscountPercent > 0)
+                                            {
+                                                <del class="text-white-50 small d-block" style="font-size: 0.75rem;">@item.Product.Price.ToString("N0")₫</del>
+                                            }
+                                            <span class="text-white fw-bold">@item.Product.FinalPrice.ToString("N0")₫</span>
+                                        </td>
+
+                                        <td>
+                                            <div class="quantity-control d-flex align-items-center justify-content-between px-2">
+                                                <form asp-action="UpdateQuantity" method="post" class="m-0">
+                                                    <input type="hidden" name="id" value="@item.Id" />
+                                                    <input type="hidden" name="change" value="-1" />
+                                                    <button type="submit" class="btn btn-qty"><i class="fas fa-minus"></i></button>
+                                                </form>
+
+                                                <span class="fw-bold px-2">@item.Quantity</span>
+
+                                                <form asp-action="UpdateQuantity" method="post" class="m-0">
+                                                    <input type="hidden" name="id" value="@item.Id" />
+                                                    <input type="hidden" name="change" value="1" />
+                                                    <button type="submit" class="btn btn-qty"><i class="fas fa-plus"></i></button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                        
+                                        <td class="text-end">
+                                            <span class="shop-primary-text fw-bold">
+                                                @((item.Product.FinalPrice * item.Quantity).ToString("N0"))₫
+                                            </span>
+                                        </td>
+                                        
+                                        <td class="text-end">
+                                            <form asp-action="RemoveFromCart" method="post" class="m-0">
+                                                <input type="hidden" name="id" value="@item.Id" />
+                                                <button type="submit" class="btn btn-trash" title="Xóa sản phẩm" onclick="return confirm('Bạn có chắc muốn bỏ sản phẩm này khỏi giỏ hàng?')">
+                                                    <i class="far fa-trash-alt"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            @* CỘT PHẢI: TÓM TẮT ĐƠN HÀNG *@
+            <div class="col-lg-4">
+                <div class="glass-card p-4 sticky-top" style="top: 100px;">
+                    <h5 class="fw-bold mb-4 shop-primary-text">Tóm tắt đơn hàng</h5>
+                    
+                    <div class="d-flex justify-content-between mb-3 text-white-50">
+                        <span>Tổng số lượng:</span>
+                        <span>@Model.Sum(x => x.Quantity) sản phẩm</span>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mb-4">
+                        <span class="text-white-50">Tổng tiền hàng:</span>
+                        <span class="fs-5 fw-bold shop-primary-text">
+                            @Model.Sum(x => x.Product.FinalPrice * x.Quantity).ToString("N0")₫
+                        </span>
+                    </div>
+                    
+                    <hr style="border-color: rgba(255,255,255,0.1); margin-bottom: 1.5rem;">
+                    
+                    <a asp-controller="Cart" asp-action="Checkout" class="btn btn-checkout w-100 rounded-pill py-3 fw-bold mb-3 shadow-lg">
+                        TIẾN HÀNH THANH TOÁN
+                    </a>
+                    
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-light w-100 rounded-pill py-2 border-opacity-25 text-white-50">
+                        <i class="fas fa-arrow-left me-2 small"></i> Tiếp tục mua sắm
+                    </a>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        @* GIAO DIỆN GIỎ HÀNG TRỐNG *@
+        <div class="text-center py-5 glass-card" style="margin-top: 50px;">
+            <div class="mb-4">
+                <div class="empty-cart-icon mx-auto d-flex align-items-center justify-content-center mb-3">
+                    <i class="fas fa-shopping-basket fa-3x shop-primary-text"></i>
+                </div>
+            </div>
+            <h4 class="fw-bold mb-2">Giỏ hàng của bạn đang trống</h4>
+            <p class="text-white-50 mb-4">Có vẻ như bạn chưa thêm sản phẩm nào vào giỏ hàng.</p>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-checkout rounded-pill px-5 py-3 fw-bold shadow-lg">
+                MUA SẮM NGAY
+            </a>
+        </div>
+    }
+</div>
+
+@* --- CSS ĐỒNG BỘ PREMIUM DARK --- *@
+<style>
+    /* Màu tím chủ đạo */
+    .shop-primary-text { color: #9f7aea !important; }
+    
+    /* Hiệu ứng thẻ kính mờ */
+    .glass-card {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Bảng trong suốt */
+    .custom-table { background: transparent !important; }
+    .custom-table th, .custom-table td { background: transparent !important; vertical-align: middle; }
+    
+    .cart-row {
+        border-bottom: 1px solid rgba(255,255,255,0.03);
+        transition: background 0.2s ease;
+    }
+    .cart-row:hover { background: rgba(159, 122, 234, 0.03) !important; }
+    .cart-row:last-child { border-bottom: none; }
+
+    /* Khung ảnh sản phẩm */
+    .product-img-wrapper {
+        width: 70px; height: 70px;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    /* Khung tăng giảm số lượng cực mượt */
+    .quantity-control {
+        background: rgba(255,255,255,0.03);
+        border: 1px solid rgba(255,255,255,0.08);
+        border-radius: 50px;
+        padding: 2px;
+    }
+    .btn-qty {
+        background: transparent; color: #848d9a;
+        border: none; width: 28px; height: 28px;
+        border-radius: 50%; display: flex; align-items: center; justify-content: center;
+        transition: all 0.2s; font-size: 0.7rem;
+    }
+    .btn-qty:hover { background: rgba(255,255,255,0.1); color: #fff; }
+
+    /* Nút xóa (Thùng rác) */
+    .btn-trash {
+        background: transparent; color: #ff4d4d; opacity: 0.7;
+        border: none; padding: 8px; border-radius: 50%;
+        transition: all 0.2s;
+    }
+    .btn-trash:hover { background: rgba(220, 53, 69, 0.1); opacity: 1; transform: scale(1.1); }
+
+    /* Nút Thanh toán rực rỡ */
+    .btn-checkout {
+        background: linear-gradient(135deg, #9f7aea, #7c4dff);
+        color: white; border: none; transition: transform 0.2s;
+    }
+    .btn-checkout:hover { transform: translateY(-2px); color: white; box-shadow: 0 8px 20px rgba(124, 77, 255, 0.4) !important; }
+
+    /* Icon giỏ hàng trống */
+    .empty-cart-icon {
+        width: 100px; height: 100px;
+        border-radius: 50%;
+        background: rgba(159, 122, 234, 0.05);
+        border: 2px dashed rgba(159, 122, 234, 0.2);
+    }
+</style>
